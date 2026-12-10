@@ -1,0 +1,6 @@
+{
+  "name": "Saligan",
+  "description": "Offline LET / BLEPT Social Studies (Secondary) review companion with structured syllabus, study notes, curated sources, practice drills, quizzes, and timed mock exams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
