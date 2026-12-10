@@ -221,6 +221,9 @@ fun ContentImportPreviewDialog(
                                 CountPreviewRow("Valid lessons found", analysis.validLessons.size)
                                 CountPreviewRow("Valid questions found", analysis.validQuestions.size)
                                 CountPreviewRow("Skipped invalid items", analysis.skippedItems.size)
+                                if (analysis.qualityWarnings.isNotEmpty()) {
+                                    CountPreviewRow("Quality checks", analysis.qualityWarnings.size)
+                                }
                                 if (analysis.duplicateCount > 0) {
                                     CountPreviewRow("Duplicate IDs found", analysis.duplicateCount)
                                 }
@@ -270,6 +273,22 @@ fun ContentImportPreviewDialog(
                                         Text("Replace existing IDs", style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
+                            }
+                        }
+
+                        if (analysis.qualityWarnings.isNotEmpty()) {
+                            Text(
+                                text = "Quality checks (${analysis.qualityWarnings.size}). These items will still import:",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.testTag("content_import_quality_checks_header")
+                            )
+                            analysis.qualityWarnings.forEach { warning ->
+                                SkippedItemRow(
+                                    label = warning.label,
+                                    reason = warning.reason,
+                                    isWarning = true
+                                )
                             }
                         }
 
@@ -368,10 +387,25 @@ private fun CountPreviewRow(label: String, count: Int) {
 }
 
 @Composable
-private fun SkippedItemRow(label: String, reason: String) {
+private fun SkippedItemRow(
+    label: String,
+    reason: String,
+    isWarning: Boolean = false
+) {
+    val bgColor = if (isWarning) {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+    } else {
+        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+    }
+    val textColor = if (isWarning) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onErrorContainer
+    }
+
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+        color = bgColor,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -381,14 +415,14 @@ private fun SkippedItemRow(label: String, reason: String) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = reason,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
+                color = textColor
             )
         }
     }

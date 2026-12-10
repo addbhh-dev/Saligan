@@ -274,6 +274,177 @@ class ContentImporterTest {
         freshDb.close()
     }
 
+    @Test
+    fun qualityCheckerFlagsQuestionIssuesWithoutBlockingImport() = runBlocking {
+        val json = """
+            {
+              "questions": [
+                {
+                  "id": "q_short_choices",
+                  "stem": "Short stem here?",
+                  "choices": ["Alpha", "alpha.", "Lahat ng nabanggit"],
+                  "answerIndex": 0
+                },
+                {
+                  "id": "q_long_correct",
+                  "stem": "Which constitutional principle establishes civilian supremacy over military authority?",
+                  "choices": [
+                    "Short A",
+                    "Article II Section 3 explicitly declares civilian authority supreme over the military",
+                    "Short C",
+                    "Short D"
+                  ],
+                  "answerIndex": 1,
+                  "rationales": [
+                    "Incorrect A",
+                    "Correct B"
+                  ]
+                },
+                {
+                  "id": "q_dup_stem_1",
+                  "stem": "What is the primary purpose of taxation in a republic?",
+                  "choices": ["Option One", "Option Two", "Option Three", "Option Four"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                },
+                {
+                  "id": "q_dup_stem_2",
+                  "stem": "What is the primary purpose of taxation in a republic?",
+                  "choices": ["Option One", "Option Two", "Option Three", "Option Four"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                },
+                {
+                  "id": "q_key_skew_5",
+                  "stem": "Which body exercises legislative power under the 1987 Constitution?",
+                  "choices": ["Executive", "Judiciary", "Congress", "COA"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                },
+                {
+                  "id": "q_key_skew_6",
+                  "stem": "Which writ protects citizens against unlawful detention in the Philippines?",
+                  "choices": ["Mandamus", "Quo Warranto", "Habeas Corpus", "Certiorari"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                },
+                {
+                  "id": "q_key_skew_7",
+                  "stem": "Which economic term describes sustained general increases in price levels?",
+                  "choices": ["Deflation", "Stagnation", "Inflation", "Recession"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                },
+                {
+                  "id": "q_key_skew_8",
+                  "stem": "Which Filipino hero wrote the political essay La Indolencia de los Filipinos?",
+                  "choices": ["Mabini", "Del Pilar", "Jose Rizal", "Bonifacio"],
+                  "answerIndex": 2,
+                  "rationales": ["[A] No", "[B] No", "[C - Correct] Yes", "[D] No"]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val analysis = repo.inspectContentImport(json)
+        assertTrue(analysis.canImport)
+        assertEquals(8, analysis.validQuestions.size)
+        assertEquals(0, analysis.skippedItems.size)
+
+        val q1Warnings = analysis.qualityWarnings.filter { it.label == "q_short_choices" }.map { it.reason }
+        assertTrue(q1Warnings.any { "Fewer than 4 choices" in it })
+        assertTrue(q1Warnings.any { "duplicate" in it.lowercase() })
+        assertTrue(q1Warnings.any { "all/none of the above" in it.lowercase() })
+        assertTrue(q1Warnings.any { "Missing rationale" in it })
+        assertTrue(q1Warnings.any { "under 6 words" in it })
+
+        val q2Warnings = analysis.qualityWarnings.filter { it.label == "q_long_correct" }.map { it.reason }
+        assertTrue(q2Warnings.any { "longer than distractors" in it })
+        assertTrue(q2Warnings.any { "Fewer per-choice rationale lines" in it })
+
+        val dupStemWarnings = analysis.qualityWarnings.filter { it.label == "q_dup_stem_2" }.map { it.reason }
+        assertTrue(dupStemWarnings.any { "Duplicate question stem" in it })
+
+        val batchSkewWarnings = analysis.qualityWarnings.filter { it.label == "Answer key (C)" }.map { it.reason }
+        assertTrue(batchSkewWarnings.any { "over 40%" in it })
+    }
+
+    @Test
+    fun qualityCheckerFlagsLessonIssuesAndPassesCompleteLesson() = runBlocking {
+        val json = """
+            {
+              "lessons": [
+                {
+                  "id": "lesson_incomplete",
+                  "title": "Incomplete Lesson",
+                  "content": {
+                    "overview": "Basic overview only.",
+                    "sections": [
+                      { "heading": "Overview", "bulletPoints": ["Point 1"] }
+                    ]
+                  },
+                  "checkQuestions": [
+                    {
+                      "id": "q_inc_1",
+                      "stem": "Which option best applies this basic overview in practice?",
+                      "choices": ["Option A", "Option B", "Option C", "Option D"],
+                      "answerIndex": 0,
+                      "rationales": ["[A] Yes", "[B] No", "[C] No", "[D] No"]
+                    }
+                  ]
+                },
+                {
+                  "id": "lesson_complete",
+                  "title": "Complete Lesson",
+                  "content": {
+                    "overview": "Thorough overview.",
+                    "sections": [
+                      { "heading": "Classroom Application & Scenario", "bulletPoints": ["Use case"] },
+                      { "heading": "Federalism vs Unitary System", "bulletPoints": ["Comparison"] }
+                    ]
+                  },
+                  "keyTerms": [
+                    { "term": "Federalism", "definition": "Power shared between national and regional governments." }
+                  ],
+                  "boardTips": ["Compare Philippine 1987 unitary provisions carefully."],
+                  "checkQuestions": [
+                    {
+                      "id": "q_comp_1",
+                      "stem": "First full question stem with at least six words?",
+                      "choices": ["Choice A", "Choice B", "Choice C", "Choice D"],
+                      "answerIndex": 0,
+                      "rationales": ["[A] Ok", "[B] No", "[C] No", "[D] No"]
+                    },
+                    {
+                      "id": "q_comp_2",
+                      "stem": "Second full question stem with at least six words?",
+                      "choices": ["Choice A", "Choice B", "Choice C", "Choice D"],
+                      "answerIndex": 1,
+                      "rationales": ["[A] No", "[B] Ok", "[C] No", "[D] No"]
+                    },
+                    {
+                      "id": "q_comp_3",
+                      "stem": "Third full question stem with at least six words?",
+                      "choices": ["Choice A", "Choice B", "Choice C", "Choice D"],
+                      "answerIndex": 2,
+                      "rationales": ["[A] No", "[B] No", "[C] Ok", "[D] No"]
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val analysis = repo.inspectContentImport(json)
+        assertTrue(analysis.canImport)
+
+        val incompleteWarnings = analysis.qualityWarnings.filter { it.label == "Incomplete Lesson" }.map { it.reason }
+        assertEquals(5, incompleteWarnings.size)
+
+        val completeWarnings = analysis.qualityWarnings.filter { it.label == "Complete Lesson" }
+        assertTrue(completeWarnings.isEmpty())
+    }
+
     private fun buildMinimalDocxBytes(paragraphText: String): ByteArray {
         val lines = paragraphText.split("\n")
         val pXml = lines.joinToString("") { line ->

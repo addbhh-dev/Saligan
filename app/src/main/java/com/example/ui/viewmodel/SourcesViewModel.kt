@@ -39,6 +39,11 @@ data class ContentImportDialogState(
     val summary: ContentImportSummary? = null
 )
 
+sealed interface ImportedContentDeleteTarget {
+    data class Question(val entity: ImportedQuestionEntity) : ImportedContentDeleteTarget
+    data class Lesson(val entity: ImportedLessonEntity, val linkedQuestionsCount: Int) : ImportedContentDeleteTarget
+}
+
 data class SourcesUiState(
     val activeTab: LibraryTab = LibraryTab.CURATED_SOURCES,
     val selectedCategory: SourceCategory? = null,
@@ -55,6 +60,7 @@ data class SourcesUiState(
     val importedLessons: List<ImportedLessonEntity> = emptyList(),
     val importedQuestions: List<ImportedQuestionEntity> = emptyList(),
     val contentImportDialog: ContentImportDialogState? = null,
+    val pendingDeleteContent: ImportedContentDeleteTarget? = null,
     val statusMessage: String? = null
 )
 
@@ -64,6 +70,7 @@ class SourcesViewModel(private val repository: SaliganRepository) : ViewModel() 
     private val selectedCategory = MutableStateFlow<SourceCategory?>(null)
     private val searchQuery = MutableStateFlow("")
     private val contentImportDialog = MutableStateFlow<ContentImportDialogState?>(null)
+    private val pendingDeleteContent = MutableStateFlow<ImportedContentDeleteTarget?>(null)
     private val statusMessage = MutableStateFlow<String?>(null)
 
     private val libraryFlow = combine(
@@ -95,22 +102,29 @@ class SourcesViewModel(private val repository: SaliganRepository) : ViewModel() 
         )
     }
 
+    private val dialogAndMessageFlow = combine(
+        contentImportDialog,
+        pendingDeleteContent,
+        statusMessage
+    ) { importDialog, pendingDelete, message ->
+        Triple(importDialog, pendingDelete, message)
+    }
+
     val uiState: StateFlow<SourcesUiState> = combine(
         activeTab,
         selectedCategory,
         searchQuery,
         libraryFlow,
         importedFlow,
-        contentImportDialog,
-        statusMessage
+        dialogAndMessageFlow
     ) { args ->
         val tab = args[0] as LibraryTab
         val category = args[1] as SourceCategory?
         val rawQuery = args[2] as String
         val snapshot = args[3] as LibraryDataSnapshot
         val imported = args[4] as ImportedContentSnapshot
-        val importDialog = args[5] as ContentImportDialogState?
-        val message = args[6] as String?
+        @Suppress("UNCHECKED_CAST")
+        val uiOverlay = args[5] as Triple<ContentImportDialogState?, ImportedContentDeleteTarget?, String?>
 
         val query = rawQuery.trim().lowercase()
         val filteredSources = repository.allSources.filter { src ->
@@ -144,8 +158,9 @@ class SourcesViewModel(private val repository: SaliganRepository) : ViewModel() 
             importedSources = imported.importedSources,
             importedLessons = imported.importedLessons,
             importedQuestions = imported.importedQuestions,
-            contentImportDialog = importDialog,
-            statusMessage = message
+            contentImportDialog = uiOverlay.first,
+            pendingDeleteContent = uiOverlay.second,
+            statusMessage = uiOverlay.third
         )
     }.stateIn(
         scope = viewModelScope,
@@ -238,15 +253,36 @@ class SourcesViewModel(private val repository: SaliganRepository) : ViewModel() 
         }
     }
 
-    fun deleteImportedLesson(lessonId: String) {
-        viewModelScope.launch {
-            repository.deleteImportedLesson(lessonId)
+    fun requestDeleteImportedLesson(lesson: ImportedLessonEntity) {
+        val linkedCount = uiState.value.importedQuestions.count { q ->
+            q.topicId == lesson.id ||
+                (lesson.title.isNotBlank() && q.tosTopic.equals(lesson.title, ignoreCase = true))
         }
+        pendingDeleteContent.value = ImportedContentDeleteTarget.Lesson(lesson, linkedCount)
     }
 
-    fun deleteImportedQuestion(questionId: String) {
+    fun requestDeleteImportedQuestion(question: ImportedQuestionEntity) {
+        pendingDeleteContent.value = ImportedContentDeleteTarget.Question(question)
+    }
+
+    fun dismissDeleteImportedContent() {
+        pendingDeleteContent.value = null
+    }
+
+    fun confirmDeleteImportedContent() {
+        val target = pendingDeleteContent.value ?: return
+        pendingDeleteContent.value = null
         viewModelScope.launch {
-            repository.deleteImportedQuestion(questionId)
+            when (target) {
+                is ImportedContentDeleteTarget.Lesson -> {
+                    repository.deleteImportedLesson(target.entity.id)
+                    statusMessage.value = "Removed module \"${target.entity.title}\""
+                }
+                is ImportedContentDeleteTarget.Question -> {
+                    repository.deleteImportedQuestion(target.entity.id)
+                    statusMessage.value = "Removed question"
+                }
+            }
         }
     }
 

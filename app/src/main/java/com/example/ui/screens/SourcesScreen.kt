@@ -32,8 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DataObject
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MenuBook
@@ -78,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.NetworkConnectivityHelper
 import com.example.data.content.SaliganContentCatalog
+import com.example.data.local.ImportedLessonEntity
+import com.example.data.local.ImportedQuestionEntity
 import com.example.data.local.ImportedSourceEntity
 import com.example.data.local.LinkOpenTarget
 import com.example.data.local.LinkedAppEntity
@@ -122,7 +122,16 @@ fun SourcesScreen(
     onDismissContentImportDialog: () -> Unit,
     onSwitchToBackupImporter: (String) -> Unit,
     onDeleteImportedSource: (Long) -> Unit,
-    onDeleteImportedLesson: (String) -> Unit,
+    onNewQuestion: () -> Unit,
+    onNewModule: () -> Unit,
+    onEditImportedLesson: (ImportedLessonEntity) -> Unit,
+    onDuplicateImportedLesson: (ImportedLessonEntity) -> Unit,
+    onRequestDeleteImportedLesson: (ImportedLessonEntity) -> Unit,
+    onEditImportedQuestion: (ImportedQuestionEntity) -> Unit,
+    onDuplicateImportedQuestion: (ImportedQuestionEntity) -> Unit,
+    onRequestDeleteImportedQuestion: (ImportedQuestionEntity) -> Unit,
+    onConfirmDeleteImportedContent: () -> Unit,
+    onDismissDeleteImportedContent: () -> Unit,
     onResolveImportedFile: (String) -> File?,
     onClearStatusMessage: () -> Unit,
     modifier: Modifier = Modifier
@@ -250,7 +259,11 @@ fun SourcesScreen(
                     LibraryTab.entries.forEachIndexed { idx, tab ->
                         val count = when (tab) {
                             LibraryTab.CURATED_SOURCES ->
-                                state.sources.size + state.savedPdfs.size + state.importedSources.size + state.importedLessons.size
+                                state.sources.size +
+                                    state.savedPdfs.size +
+                                    state.importedSources.size +
+                                    state.importedLessons.size +
+                                    state.importedQuestions.size
                             LibraryTab.SAVED_BOOKMARKS ->
                                 state.savedTopics.size + state.savedQuestions.size + state.savedSources.size + state.savedPdfs.size
                             LibraryTab.LINKED_APPS -> state.linkedApps.size
@@ -319,23 +332,6 @@ fun SourcesScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text("Import source", maxLines = 1)
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        contentJsonPickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(48.dp)
-                                        .testTag("sources_import_content_json_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.DataObject,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Import lessons/questions (JSON)", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
                                 Text(
                                     text = "Supports PDF, DOCX, images, and JSON study packs.",
                                     style = MaterialTheme.typography.bodySmall,
@@ -364,88 +360,59 @@ fun SourcesScreen(
                         }
                     }
 
-                    if (state.importedLessons.isNotEmpty() || state.importedQuestions.isNotEmpty()) {
+                    item {
+                        ImportedStudyContentHeaderCard(
+                            lessonsCount = state.importedLessons.size,
+                            questionsCount = state.importedQuestions.size,
+                            onImportContentJson = {
+                                contentJsonPickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            },
+                            onNewQuestion = onNewQuestion,
+                            onNewModule = onNewModule
+                        )
+                    }
+
+                    if (state.importedLessons.isNotEmpty()) {
                         item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Imported Study Content",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                if (state.importedQuestions.isNotEmpty()) {
-                                    SaliganPillBadge(
-                                        text = "${state.importedQuestions.size} Qs added",
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "Study Modules (${state.importedLessons.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         items(state.importedLessons, key = { "imported_lesson_${it.id}" }) { lesson ->
-                            Card(
-                                shape = MaterialTheme.shapes.medium,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .clickable { onOpenTopic(lesson.id) }
-                                    .testTag("imported_lesson_card_${lesson.id}")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.MenuBook,
-                                        contentDescription = "Imported lesson",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = lesson.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${lesson.componentName} • ${lesson.subjectName}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    OutlinedButton(
-                                        onClick = { onOpenTopic(lesson.id) },
-                                        modifier = Modifier.height(48.dp)
-                                    ) {
-                                        Text("Read")
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            onDeleteImportedLesson(lesson.id)
-                                            showMessage("Removed lesson ${lesson.title}")
-                                        },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Delete,
-                                            contentDescription = "Delete imported lesson",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                            val linkedCount = remember(lesson.id, lesson.title, state.importedQuestions) {
+                                state.importedQuestions.count { q ->
+                                    q.topicId == lesson.id ||
+                                        (lesson.title.isNotBlank() && q.tosTopic.equals(lesson.title, ignoreCase = true))
                                 }
                             }
+                            ImportedLessonContentCard(
+                                lesson = lesson,
+                                linkedQuestionsCount = linkedCount,
+                                onRead = { onOpenTopic(lesson.id) },
+                                onEdit = { onEditImportedLesson(lesson) },
+                                onDuplicate = { onDuplicateImportedLesson(lesson) },
+                                onDelete = { onRequestDeleteImportedLesson(lesson) }
+                            )
+                        }
+                    }
+
+                    if (state.importedQuestions.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "Questions (${state.importedQuestions.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        items(state.importedQuestions, key = { "imported_question_${it.id}" }) { question ->
+                            ImportedQuestionContentCard(
+                                question = question,
+                                onEdit = { onEditImportedQuestion(question) },
+                                onDuplicate = { onDuplicateImportedQuestion(question) },
+                                onDelete = { onRequestDeleteImportedQuestion(question) }
+                            )
                         }
                     }
 
@@ -727,6 +694,15 @@ fun SourcesScreen(
             onConfirmImport = onConfirmContentImport,
             onSwitchToBackupImporter = onSwitchToBackupImporter,
             onDismiss = onDismissContentImportDialog
+        )
+    }
+
+    val pendingDeleteTarget = state.pendingDeleteContent
+    if (pendingDeleteTarget != null) {
+        ConfirmDeleteImportedContentDialog(
+            target = pendingDeleteTarget,
+            onConfirm = onConfirmDeleteImportedContent,
+            onDismiss = onDismissDeleteImportedContent
         )
     }
 }

@@ -201,6 +201,7 @@ class SaliganViewModelFactory(
             modelClass.isAssignableFrom(AssessmentViewModel::class.java) -> AssessmentViewModel(repository) as T
             modelClass.isAssignableFrom(SourcesViewModel::class.java) -> SourcesViewModel(repository) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(repository) as T
+            modelClass.isAssignableFrom(CustomContentViewModel::class.java) -> CustomContentViewModel(repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

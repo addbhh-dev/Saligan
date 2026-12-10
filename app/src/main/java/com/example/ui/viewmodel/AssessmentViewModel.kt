@@ -30,7 +30,8 @@ data class AssessmentHubUiState(
     val attempts: List<ExamAttemptSummary> = emptyList(),
     val practiceSelectedIds: Set<String> = emptySet(),
     val quizSelectedIds: Set<String> = emptySet(),
-    val mockSelectedIds: Set<String> = SaliganContentCatalog.tosSubjectAreas.map { it.id }.toSet()
+    val mockSelectedIds: Set<String> = SaliganContentCatalog.tosSubjectAreas.map { it.id }.toSet(),
+    val customContentRevision: Int = 0
 ) {
     fun selectedIdsFor(mode: AssessmentMode): Set<String> = when (mode) {
         AssessmentMode.PRACTICE_DRILL -> practiceSelectedIds
@@ -67,7 +68,7 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
         repository.observeExamAttempts(),
         repository.observeSettings(),
         repository.observeCustomContentRevision()
-    ) { stats, attempts, settings, _ ->
+    ) { stats, attempts, settings, revision ->
         val bookmarked = stats.values.count { it.isBookmarked }
         val weak = stats.values.count { it.lastAnsweredCorrect == false }
         AssessmentHubUiState(
@@ -78,7 +79,8 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
             attempts = attempts,
             practiceSelectedIds = repository.selectedAreaIdsForMode(settings, AssessmentMode.PRACTICE_DRILL),
             quizSelectedIds = repository.selectedAreaIdsForMode(settings, AssessmentMode.TOPIC_QUIZ),
-            mockSelectedIds = repository.selectedAreaIdsForMode(settings, AssessmentMode.MOCK_EXAM)
+            mockSelectedIds = repository.selectedAreaIdsForMode(settings, AssessmentMode.MOCK_EXAM),
+            customContentRevision = revision
         )
     }.stateIn(
         scope = viewModelScope,

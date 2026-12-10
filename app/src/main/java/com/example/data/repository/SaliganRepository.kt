@@ -476,6 +476,16 @@ class SaliganRepository(
         syncCustomContentCache()
     }
 
+    suspend fun saveCustomLesson(entity: ImportedLessonEntity) {
+        dao.upsertImportedLessons(listOf(entity))
+        syncCustomContentCache()
+    }
+
+    suspend fun saveCustomQuestion(entity: ImportedQuestionEntity) {
+        dao.upsertImportedQuestions(listOf(entity))
+        syncCustomContentCache()
+    }
+
     fun hasOfflineArchive(link: LinkedAppEntity): Boolean {
         val fileName = link.archiveFileName ?: return false
         return offlineStorage?.archiveExists(fileName) ?: true

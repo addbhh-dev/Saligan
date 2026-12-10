@@ -52,6 +52,7 @@ import com.example.ui.components.saliganBaseBackground
 import com.example.ui.screens.AssessmentResultScreen
 import com.example.ui.screens.AssessmentSessionScreen
 import com.example.ui.screens.CoverageStatsScreen
+import com.example.ui.screens.CustomContentScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LinkedWebViewScreen
 import com.example.ui.screens.PracticeHubScreen
@@ -60,6 +61,7 @@ import com.example.ui.screens.SourcesScreen
 import com.example.ui.screens.SyllabusScreen
 import com.example.ui.screens.TopicDetailScreen
 import com.example.ui.viewmodel.AssessmentViewModel
+import com.example.ui.viewmodel.CustomContentViewModel
 import com.example.ui.viewmodel.HomeViewModel
 import com.example.ui.viewmodel.LibraryTab
 import com.example.ui.viewmodel.SaliganViewModelFactory
@@ -74,6 +76,7 @@ object SaliganRoutes {
     const val PRACTICE = "practice"
     const val SOURCES = "sources"
     const val COVERAGE_STATS = "coverage_stats"
+    const val CUSTOM_CONTENT = "custom_content"
     const val TOPIC_DETAIL = "topic/{topicId}"
     const val SESSION = "session"
     const val RESULT = "result/{attemptId}"
@@ -133,6 +136,7 @@ fun SaliganApp(container: SaliganAppContainer) {
     val assessmentViewModel: AssessmentViewModel = viewModel(factory = factory)
     val sourcesViewModel: SourcesViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
+    val customContentViewModel: CustomContentViewModel = viewModel(factory = factory)
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -366,6 +370,19 @@ fun SaliganApp(container: SaliganAppContainer) {
                         )
                     }
 
+                    composable(SaliganRoutes.CUSTOM_CONTENT) {
+                        val customState by customContentViewModel.uiState.collectAsStateWithLifecycle()
+                        CustomContentScreen(
+                            state = customState,
+                            viewModel = customContentViewModel,
+                            onSavedAndExit = { message ->
+                                sourcesViewModel.setStatusMessage(message)
+                                navController.popBackStack()
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
                     composable(SaliganRoutes.SESSION) {
                         AssessmentSessionScreen(
                             state = sessionState,
@@ -436,7 +453,34 @@ fun SaliganApp(container: SaliganAppContainer) {
                                 showSettingsSheet = true
                             },
                             onDeleteImportedSource = sourcesViewModel::deleteImportedSource,
-                            onDeleteImportedLesson = sourcesViewModel::deleteImportedLesson,
+                            onNewQuestion = {
+                                customContentViewModel.startNewQuestion()
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onNewModule = {
+                                customContentViewModel.startNewLesson()
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onEditImportedLesson = { lesson ->
+                                customContentViewModel.editLesson(lesson)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onDuplicateImportedLesson = { lesson ->
+                                customContentViewModel.duplicateLesson(lesson)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onRequestDeleteImportedLesson = sourcesViewModel::requestDeleteImportedLesson,
+                            onEditImportedQuestion = { question ->
+                                customContentViewModel.editQuestion(question)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onDuplicateImportedQuestion = { question ->
+                                customContentViewModel.duplicateQuestion(question)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onRequestDeleteImportedQuestion = sourcesViewModel::requestDeleteImportedQuestion,
+                            onConfirmDeleteImportedContent = sourcesViewModel::confirmDeleteImportedContent,
+                            onDismissDeleteImportedContent = sourcesViewModel::dismissDeleteImportedContent,
                             onResolveImportedFile = sourcesViewModel::importedSourceFileFor,
                             onClearStatusMessage = sourcesViewModel::clearStatusMessage
                         )

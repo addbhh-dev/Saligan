@@ -49,6 +49,7 @@ data class ContentImportAnalysis(
     val validLessons: List<ParsedImportedLesson> = emptyList(),
     val validQuestions: List<ParsedImportedQuestion> = emptyList(),
     val skippedItems: List<ImportSkippedItem> = emptyList(),
+    val qualityWarnings: List<ImportSkippedItem> = emptyList(),
     val duplicateLessonIds: Set<String> = emptySet(),
     val duplicateQuestionIds: Set<String> = emptySet(),
     val detectedAsBackup: Boolean = false,
@@ -335,10 +336,17 @@ object SaliganContentImporter {
             null
         }
 
+        val qualityWarnings = if (fatalIfEmpty == null) {
+            ItemQualityChecker.check(validLessons, validQuestions)
+        } else {
+            emptyList()
+        }
+
         return ContentImportAnalysis(
             validLessons = validLessons,
             validQuestions = validQuestions,
             skippedItems = skipped,
+            qualityWarnings = qualityWarnings,
             duplicateLessonIds = duplicateLessonIds,
             duplicateQuestionIds = duplicateQuestionIds,
             detectedAsBackup = false,

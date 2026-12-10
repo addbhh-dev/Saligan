@@ -106,11 +106,13 @@ fun PracticeHubScreen(
     var selectedMockPreset by remember { mutableStateOf(MockExamPreset.STANDARD_50) }
 
     val selectedAreaIds = state.selectedIdsFor(activeMode)
-    val selectedQuestionsPool = remember(selectedAreaIds) {
+    val selectedQuestionsPool = remember(selectedAreaIds, state.customContentRevision) {
         SaliganContentCatalog.questionsForSelectedAreaIds(selectedAreaIds)
     }
     val totalSelectedQuestions = selectedQuestionsPool.size
-    val allTosAreasCount = SaliganContentCatalog.tosSubjectAreas.size
+    val allTosAreasCount = remember(state.customContentRevision) {
+        SaliganContentCatalog.tosSubjectAreas.size
+    }
 
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -221,13 +223,14 @@ fun PracticeHubScreen(
 
             // Three Collapsible Component Dropdown Cards (only 1 open at a time; collapsed by default)
             items(BleptComponent.entries, key = { it.name }) { component ->
-                val areas = remember(component) {
+                val areas = remember(component, state.customContentRevision) {
                     SaliganContentCatalog.subjectAreasForComponent(component)
                 }
                 ComponentSelectorCard(
                     component = component,
                     areas = areas,
                     selectedIds = selectedAreaIds,
+                    customContentRevision = state.customContentRevision,
                     expanded = expandedComponent == component,
                     onToggleExpand = {
                         expandedComponent = if (expandedComponent == component) null else component
@@ -329,6 +332,7 @@ private fun ComponentSelectorCard(
     component: BleptComponent,
     areas: List<TosSubjectArea>,
     selectedIds: Set<String>,
+    customContentRevision: Int,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onToggleAll: () -> Unit,
@@ -337,10 +341,10 @@ private fun ComponentSelectorCard(
     val palette = componentAccentPalette(component)
     val selectedAreasInComp = areas.count { it.id in selectedIds }
     val allSelected = areas.isNotEmpty() && selectedAreasInComp == areas.size
-    val totalQuestionsInComponent = remember(areas) {
+    val totalQuestionsInComponent = remember(areas, customContentRevision) {
         areas.sumOf { SaliganContentCatalog.questionsForSubjectArea(it).size }
     }
-    val selectedQuestionsInComponent = remember(areas, selectedIds) {
+    val selectedQuestionsInComponent = remember(areas, selectedIds, customContentRevision) {
         areas.filter { it.id in selectedIds }
             .sumOf { SaliganContentCatalog.questionsForSubjectArea(it).size }
     }
@@ -510,7 +514,7 @@ private fun ComponentSelectorCard(
                     areas.forEach { area ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                         val isChecked = area.id in selectedIds
-                        val qCount = remember(area.id) {
+                        val qCount = remember(area.id, customContentRevision) {
                             SaliganContentCatalog.questionsForSubjectArea(area).size
                         }
                         Row(
