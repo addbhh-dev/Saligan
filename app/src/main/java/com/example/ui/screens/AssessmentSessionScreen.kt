@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.content.SaliganContentCatalog
+import com.example.domain.importer.CustomContentCodec
 import com.example.domain.model.AssessmentMode
 import com.example.domain.model.Question
 import com.example.ui.components.SaliganPillBadge
@@ -360,11 +361,16 @@ fun AssessmentSessionScreen(
                     )
                 }
 
+                val displayOrder = remember(question.id, state.shuffledChoiceIndicesByQuestionId) {
+                    state.displayOrderFor(question)
+                }
+                val letters = listOf("A", "B", "C", "D")
+
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val letters = listOf("A", "B", "C", "D")
-                    question.choices.forEachIndexed { index, choiceText ->
-                        val isSelected = selectedChoice == index
-                        val isCorrectChoice = index == question.correctIndex
+                    displayOrder.forEachIndexed { displayIndex, originalIndex ->
+                        val choiceText = question.choices.getOrElse(originalIndex) { "" }
+                        val isSelected = selectedChoice == originalIndex
+                        val isCorrectChoice = originalIndex == question.correctIndex
 
                         val containerColor = when {
                             isRevealed && isCorrectChoice -> greenContainer
@@ -405,9 +411,9 @@ fun AssessmentSessionScreen(
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.medium)
                                 .clickable(enabled = !isRevealed && !state.isPaused) {
-                                    onSelectAnswer(question.id, index)
+                                    onSelectAnswer(question.id, displayIndex)
                                 }
-                                .testTag("session_choice_${index}")
+                                .testTag("session_choice_${displayIndex}")
                         ) {
                             Row(
                                 modifier = Modifier
@@ -423,7 +429,7 @@ fun AssessmentSessionScreen(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
-                                            text = letters.getOrElse(index) { "${index + 1}" },
+                                            text = letters.getOrElse(displayIndex) { "${displayIndex + 1}" },
                                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
                                             color = badgeTextColor
                                         )
@@ -442,6 +448,15 @@ fun AssessmentSessionScreen(
 
                 AnimatedVisibility(visible = isRevealed) {
                     val answeredCorrectly = selectedChoice == question.correctIndex
+                    val displayedCorrectIndex = displayOrder.indexOf(question.correctIndex)
+                        .let { if (it >= 0) it else question.correctIndex }
+                    val displayedRationale = remember(question.id, displayOrder) {
+                        formatRationaleForDisplayOrder(
+                            rawRationale = question.rationale,
+                            displayOrder = displayOrder,
+                            originalCorrectIndex = question.correctIndex
+                        )
+                    }
                     Card(
                         shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
@@ -460,12 +475,12 @@ fun AssessmentSessionScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = if (answeredCorrectly) "Correct! Board Rationale" else "Review Point • Correct Answer: ${listOf("A", "B", "C", "D").getOrElse(question.correctIndex) { "" }}",
+                                text = if (answeredCorrectly) "Correct! Board Rationale" else "Review Point • Correct Answer: ${letters.getOrElse(displayedCorrectIndex) { "" }}",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (answeredCorrectly) greenOnContainer else MaterialTheme.colorScheme.onErrorContainer
                             )
                             Text(
-                                text = question.rationale,
+                                text = displayedRationale,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (answeredCorrectly) greenOnContainer else MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -638,4 +653,30 @@ fun AssessmentSessionScreen(
             }
         )
     }
+}
+
+private val bracketStartRegex = Regex("^\\s*\\[([A-Za-z])(?:\\s*-\\s*[^\\]]+)?]")
+
+private fun formatRationaleForDisplayOrder(
+    rawRationale: String,
+    displayOrder: List<Int>,
+    originalCorrectIndex: Int
+): String {
+    val lines = rawRationale.trim().lines()
+    val hasBracketedLines = lines.any { bracketStartRegex.containsMatchIn(it) }
+    if (!hasBracketedLines || displayOrder.isEmpty()) {
+        return rawRationale
+    }
+    val choiceCount = displayOrder.size.coerceAtLeast(originalCorrectIndex + 1)
+    val perOriginalChoice = CustomContentCodec.parsePerChoiceRationales(
+        rawRationale = rawRationale,
+        correctIndex = originalCorrectIndex,
+        choiceCount = choiceCount
+    )
+    if (perOriginalChoice.all { it.isBlank() }) return rawRationale
+
+    val reordered = displayOrder.map { origIdx -> perOriginalChoice.getOrElse(origIdx) { "" } }
+    val newCorrectIdx = displayOrder.indexOf(originalCorrectIndex).let { if (it >= 0) it else 0 }
+    val formatted = CustomContentCodec.formatPerChoiceRationales(reordered, newCorrectIdx)
+    return formatted.ifBlank { rawRationale }
 }

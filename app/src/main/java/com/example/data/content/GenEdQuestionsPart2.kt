@@ -8,7 +8,7 @@ object GenEdQuestionsPart2 {
         // Subject 4: Mathematics in the Modern World (top_ge_sci_math) — 15 items
         Question(
             id = "q_ge03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "A class of 25 students scored mostly between 78 and 85 on a quiz, except for one student who scored 12. Which measure of central tendency best represents the typical student score?",
             choices = listOf("Mean", "Median", "Range", "Variance"),
@@ -19,7 +19,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "What is the next number in the Fibonacci sequence: 1, 1, 2, 3, 5, 8, 13, 21, ___?",
             choices = listOf("29", "34", "32", "42"),
@@ -30,7 +30,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "If a shirt marked at ₱800 is offered at a 25% discount, how much will a buyer pay?",
             choices = listOf("₱200", "₱550", "₱600", "₱625"),
@@ -41,7 +41,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "How much simple interest does ₱10,000 earn in 3 years at an annual rate of 5%?",
             choices = listOf("₱500", "₱1,000", "₱1,500", "₱1,576.25"),
@@ -52,7 +52,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "A fair six-sided die is rolled once. What is the probability of rolling an even number greater than 2?",
             choices = listOf("1/6", "1/3", "1/2", "2/3"),
@@ -63,7 +63,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "In logic, what is the truth value of the conditional statement 'If p, then q' when p is TRUE and q is FALSE?",
             choices = listOf("True", "False", "Undetermined", "Tautological"),
@@ -74,7 +74,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "In how many distinct ways can 4 student finalists be seated in a row of 4 chairs on stage?",
             choices = listOf("12", "16", "24", "64"),
@@ -85,7 +85,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "A rectangular garden is 12 meters long and 8 meters wide. What is its perimeter?",
             choices = listOf("20 m", "40 m", "96 m", "32 m"),
@@ -96,7 +96,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "For the data set {6, 8, 8, 10, 12, 16}, what is the mode?",
             choices = listOf("8", "9", "10", "10.5"),
@@ -107,7 +107,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "According to George Polya's four-step problem-solving process, which step comes immediately AFTER devising a plan?",
             choices = listOf("Understanding the problem", "Carrying out the plan", "Looking back and checking", "Formulating axioms"),
@@ -118,7 +118,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "Which graph is most appropriate for showing how a barangay's annual budget is divided across education, health, infrastructure, and DRRM?",
             choices = listOf("Scatter plot", "Pie chart", "Histogram", "Line graph"),
@@ -129,7 +129,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "If a car travels 180 kilometers at a constant speed of 60 km/h, how long does the trip take?",
             choices = listOf("2 hours", "2.5 hours", "3 hours", "3.5 hours"),
@@ -140,7 +140,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "What is the greatest common divisor (GCD) of 36 and 48?",
             choices = listOf("6", "12", "18", "24"),
@@ -151,7 +151,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "Two teachers have the same mean exam score of 82, yet Class A has a standard deviation of 3 while Class B has a standard deviation of 12. Which statement is true?",
             choices = listOf(
@@ -167,7 +167,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_math15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_sci_math",
             stem = "What is the contrapositive of the statement: 'If a citizen votes, then she participates in democracy'?",
             choices = listOf(
@@ -185,7 +185,7 @@ object GenEdQuestionsPart2 {
         // Subject 5: Science, Technology & Society (top_ge_science) — 15 items
         Question(
             id = "q_ge_sci01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which cellular organelle is responsible for producing most of a eukaryotic cell's ATP through aerobic cellular respiration?",
             choices = listOf("Ribosome", "Golgi apparatus", "Mitochondrion", "Lysosome"),
@@ -196,7 +196,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "In an ecosystem food pyramid, why is only roughly 10% of energy passed from one trophic level to the next?",
             choices = listOf(
@@ -212,7 +212,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which Filipino scientist and National Scientist invented a bamboo medical incubator and pioneered pediatric infectious disease research in the Philippines?",
             choices = listOf("Dr. Fe del Mundo", "Dr. Eduardo Quisumbing", "Dr. Julian Banzon", "Dr. Gavino Trono"),
@@ -223,7 +223,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "What process turns liquid water from oceans and rivers into water vapor in the hydrologic cycle?",
             choices = listOf("Condensation", "Evaporation", "Precipitation", "Infiltration"),
@@ -234,7 +234,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which greenhouse gas is most strongly linked to fossil fuel combustion and long-term anthropogenic global warming?",
             choices = listOf("Argon", "Carbon dioxide (CO2)", "Nitrogen gas (N2)", "Neon"),
@@ -245,7 +245,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which renewable energy source contributes a major share of baseload clean electricity in volcanic regions of the Philippines like Leyte and Albay?",
             choices = listOf("Tidal power", "Geothermal energy", "Nuclear fission", "Diesel generation"),
@@ -256,7 +256,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "When two living species benefit mutually—such as nitrogen-fixing Rhizobium bacteria living in legume root nodules—the relationship is:",
             choices = listOf("Parasitism", "Mutualism", "Commensalism", "Predation"),
@@ -267,7 +267,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which chemical change occurs in the examples below?",
             choices = listOf(
@@ -283,7 +283,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "In a controlled scientific experiment testing whether a fertilizer speeds plant growth, what is the independent variable?",
             choices = listOf("Height of the plants measured weekly", "Presence or dosage of the fertilizer applied", "Sunlight hours kept identical for all pots", "Species of seed used"),
@@ -294,7 +294,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "What international treaty successfully phased out ozone-depleting chlorofluorocarbons (CFCs)?",
             choices = listOf("Kyoto Protocol", "Montreal Protocol", "Treaty of Tordesillas", "Basel Convention"),
@@ -305,7 +305,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which subatomic particle determines the atomic number and chemical identity of an element?",
             choices = listOf("Neutron", "Proton", "Valence electron", "Positron"),
@@ -316,7 +316,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Who is the Filipino marine biologist named National Scientist for establishing community-managed coral reef sanctuaries across the Visayas?",
             choices = listOf("Dr. Angel Alcala", "Dr. Gregorio Zara", "Dr. Clara Lim-Sylianco", "Dr. Bienvenido Nebres"),
@@ -327,7 +327,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "In Newtonian mechanics, why do passengers lurch forward when a jeepney brakes suddenly?",
             choices = listOf(
@@ -343,7 +343,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "In DNA base pairing, adenine (A) always pairs with thymine (T), and cytosine (C) pairs with:",
             choices = listOf("Uracil (U)", "Guanine (G)", "Adenine (A)", "Thymine (T)"),
@@ -354,7 +354,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_sci15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_science",
             stem = "Which law mandates Ecological Solid Waste Management in the Philippines, promoting segregation at source and materials recovery facilities?",
             choices = listOf("RA 8749 (Clean Air Act)", "RA 9003", "RA 9275 (Clean Water Act)", "RA 7586 (NIPAS)"),
@@ -367,7 +367,7 @@ object GenEdQuestionsPart2 {
         // Subject 6: Readings in Philippine History (top_ge_ph_history) — 15 items
         Question(
             id = "q_ge_his01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Why is Antonio Pigafetta's 'First Voyage Around the World' considered a primary source for 1521 Philippine-European contact?",
             choices = listOf(
@@ -383,7 +383,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Checking the age of ink, paper watermark, and handwriting style of an alleged 16th-century manuscript falls under which type of historical criticism?",
             choices = listOf("Internal criticism", "External criticism", "Hermeneutic inference", "Presentism"),
@@ -394,7 +394,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "In 1968, historian William Henry Scott exposed which purported pre-colonial legal code as a 20th-century forgery?",
             choices = listOf("The Laws of Maragtas", "The Code of Kalantiaw", "The Kartilya ng Katipunan", "The Pact of Biak-na-Bato"),
@@ -405,7 +405,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Which primary document authored by Emilio Jacinto served as the moral guidebook for Katipunan recruits, affirming human equality regardless of skin color or wealth?",
             choices = listOf("La Solidaridad", "Kartilya ng Katipunan", "Acta de Tejeros", "El Verdadero Decalogo"),
@@ -416,7 +416,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "What landmark 900 CE copperplate discovered in Laguna proved pre-colonial Luzon communities practiced Sanskrit-influenced legal literacy and regional trade?",
             choices = listOf("Calatagan Pot", "Laguna Copperplate Inscription", "Butuan Paleograph", "Manunggul Jar"),
@@ -427,7 +427,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "According to the National Historical Commission of the Philippines (NHCP), where did the First Easter Sunday Mass in the Philippines (March 31, 1521) take place?",
             choices = listOf("Mactan", "Limasawa, Southern Leyte", "Manila Bay", "Homonhon"),
@@ -438,7 +438,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "How did the 1872 Cavite Mutiny and the execution of Gomburza shape Philippine nationalism?",
             choices = listOf(
@@ -454,7 +454,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Who drafted the 'Act of Proclamation of Independence of the Filipino People' read at Kawit, Cavite on June 12, 1898?",
             choices = listOf("Apolinario Mabini", "Ambrosio Rianzares Bautista", "Felipe Calderon", "Pedro Paterno"),
@@ -465,7 +465,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Which Philippine Constitution established a unicameral Batasang Pambansa under a modified parliamentary system?",
             choices = listOf("1899 Malolos Constitution", "1935 Constitution", "1973 Constitution", "1987 Constitution"),
@@ -476,7 +476,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Which 1988 agrarian reform law expanded land redistribution to all public and private agricultural lands regardless of crop?",
             choices = listOf("RA 3844", "RA 6657 (CARL)", "PD 27", "Payne-Aldrich Act"),
@@ -487,7 +487,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "What event in August 1896 marked the open defiance of Katipuneros tearing their cedulas personales to launch the Revolution?",
             choices = listOf("Pact of Biak-na-Bato", "Cry of Pugad Lawin / Balintawak", "Tejeros Convention", "Battle of Tirad Pass"),
@@ -498,7 +498,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Who led the longest anti-Spanish revolt in Philippine history (85 years in Bohol, 1744–1829)?",
             choices = listOf("Diego Silang", "Francisco Dagohoy", "Tamblot", "Hermano Pule"),
@@ -509,7 +509,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Which 1934 U.S. law established the 10-year Philippine Commonwealth transition toward full independence on July 4, 1946?",
             choices = listOf("Jones Law of 1916", "Hare-Hawes-Cutting Act", "Tydings-McDuffie Act", "Philippine Organic Act of 1902"),
@@ -520,7 +520,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "Under the 1987 Constitution, what principle guarantees that no Filipino citizen's property or liberty may be taken without notice and fair hearing?",
             choices = listOf("Police power", "Due process of law", "Eminent domain", "Sovereign immunity"),
@@ -531,7 +531,7 @@ object GenEdQuestionsPart2 {
         ),
         Question(
             id = "q_ge_his15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ph_history",
             stem = "During the 1986 EDSA People Power Revolution, millions of Filipinos peacefully restored democracy using non-violent civil resistance along which avenue?",
             choices = listOf("Roxas Boulevard", "Epifanio de los Santos Avenue", "Taft Avenue", "Commonwealth Avenue"),

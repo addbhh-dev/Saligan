@@ -127,20 +127,29 @@ class HomeViewModel(private val repository: SaliganRepository) : ViewModel() {
         repository.observeCustomContentRevision()
     ) { topicProgress, questionStats, sourceBookmarks, attempts, _ ->
         val domainStats = repository.allBleptDomains.map { domain ->
-            val domainTopics = domain.topics
-            val reviewedCount = domainTopics.count { topicProgress[it.id]?.isReviewed == true }
-            val domainQuestions = repository.allQuestions.filter { it.domainId == domain.id }
+            val activeTopics = domain.topics.filter { !it.isSupplementary && !it.isComingSoon }
+            val reviewedCount = activeTopics.count { topicProgress[it.id]?.isReviewed == true }
+            val domainQuestions = repository.allQuestions.filter {
+                SaliganContentCatalog.resolveDomainId(it.domainId, it.topicId) == domain.id &&
+                    !SaliganContentCatalog.isSupplementaryTopic(it.topicId)
+            }
             val attemptedCount = domainQuestions.count { (questionStats[it.id]?.attempts ?: 0) > 0 }
             val masteredCount = domainQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
 
-            val topicScore = if (domainTopics.isEmpty()) 0.0 else reviewedCount.toDouble() / domainTopics.size
+            val topicScore = if (activeTopics.isEmpty()) 0.0 else reviewedCount.toDouble() / activeTopics.size
             val questionScore = if (domainQuestions.isEmpty()) 0.0 else masteredCount.toDouble() / domainQuestions.size
-            val combined = ((topicScore * 0.45 + questionScore * 0.55) * 100).toInt().coerceIn(0, 100)
+            val combined = when {
+                activeTopics.isNotEmpty() && domainQuestions.isNotEmpty() ->
+                    ((topicScore * 0.45 + questionScore * 0.55) * 100).toInt()
+                activeTopics.isNotEmpty() -> (topicScore * 100).toInt()
+                domainQuestions.isNotEmpty() -> (questionScore * 100).toInt()
+                else -> 0
+            }.coerceIn(0, 100)
 
             DomainReadiness(
                 domain = domain,
                 topicsReviewed = reviewedCount,
-                totalTopics = domainTopics.size,
+                totalTopics = activeTopics.size,
                 questionsAttempted = attemptedCount,
                 questionsMastered = masteredCount,
                 totalQuestions = domainQuestions.size,
@@ -160,10 +169,14 @@ class HomeViewModel(private val repository: SaliganRepository) : ViewModel() {
             (it.progressPercent * it.component.examSharePercent) / 100.0
         }.toInt().coerceIn(0, 100)
 
-        val totalTopics = repository.allTopics.size
-        val reviewedTopics = repository.allTopics.count { topicProgress[it.id]?.isReviewed == true }
-        val totalQuestions = repository.allQuestions.size
-        val masteredQuestions = repository.allQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
+        val activeAllTopics = repository.allTopics.filter { !it.isSupplementary && !it.isComingSoon }
+        val totalTopics = activeAllTopics.size
+        val reviewedTopics = activeAllTopics.count { topicProgress[it.id]?.isReviewed == true }
+        val activeAllQuestions = repository.allQuestions.filterNot {
+            SaliganContentCatalog.isSupplementaryTopic(it.topicId)
+        }
+        val totalQuestions = activeAllQuestions.size
+        val masteredQuestions = activeAllQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
         val savedCount = topicProgress.values.count { it.isBookmarked } +
             questionStats.values.count { it.isBookmarked } +
             sourceBookmarks.size
@@ -202,6 +215,8 @@ class SaliganViewModelFactory(
             modelClass.isAssignableFrom(SourcesViewModel::class.java) -> SourcesViewModel(repository) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(repository) as T
             modelClass.isAssignableFrom(CustomContentViewModel::class.java) -> CustomContentViewModel(repository) as T
+            modelClass.isAssignableFrom(BankAuditViewModel::class.java) -> BankAuditViewModel(repository) as T
+            modelClass.isAssignableFrom(ItemAnalysisViewModel::class.java) -> ItemAnalysisViewModel(repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

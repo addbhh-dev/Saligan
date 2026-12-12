@@ -8,7 +8,7 @@ object QuestionBankPart2 {
         // Domain 3: Asian & World History (19 questions)
         Question(
             id = "q037",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "Why is the Code of Hammurabi (c. 1750 BCE) regarded as a milestone in ancient legal history despite its unequal penalties across social classes?",
             choices = listOf(
@@ -24,7 +24,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q038",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "Which archaeological evidence best proves that Harappa and Mohenjo-Daro of the Indus Valley Civilization possessed centralized municipal planning?",
             choices = listOf(
@@ -40,7 +40,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q039",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "Which Chinese dynasty introduced the political doctrine of the 'Mandate of Heaven' (Tianming) to justify overthrowing the Shang Dynasty?",
             choices = listOf(
@@ -56,7 +56,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q040",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "How did Athenian democracy during the Age of Pericles differ from modern Philippine republican democracy?",
             choices = listOf(
@@ -72,7 +72,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q041",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "What was the historic significance of the Twelve Tables (450 BCE) in the Roman Republic?",
             choices = listOf(
@@ -88,7 +88,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q042",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_ancient",
             stem = "Which ancient Mediterranean sea-trading people created a 22-consonant phonetic alphabet that became the ancestor of Greek and Latin scripts?",
             choices = listOf(
@@ -104,7 +104,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q043",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "Which intellectual shift most defined Renaissance Humanism in 14th- to 16th-century Europe?",
             choices = listOf(
@@ -120,7 +120,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q044",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "Which invention by Johannes Gutenberg around 1440 dramatically accelerated both the Renaissance and the Protestant Reformation?",
             choices = listOf(
@@ -136,7 +136,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q045",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "Which Enlightenment philosopher argued in 'The Spirit of the Laws' (1748) that political liberty is preserved by dividing government into legislative, executive, and judicial powers?",
             choices = listOf(
@@ -152,7 +152,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q046",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "Why did the Industrial Revolution originate in 18th-century Great Britain before spreading to continental Europe?",
             choices = listOf(
@@ -168,7 +168,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q047",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "Which 1919 peace treaty imposed heavy reparations, territorial losses, and the 'War Guilt Clause' on Germany after World War I?",
             choices = listOf(
@@ -184,7 +184,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q048",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "What was the strategic purpose of the 1947 Marshall Plan (European Recovery Program) during the early Cold War?",
             choices = listOf(
@@ -200,7 +200,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q049",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_modern",
             stem = "What historical movement emerged from the 1955 Bandung Conference hosted by Indonesia for newly independent Asian and African states?",
             choices = listOf(
@@ -216,7 +216,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q050",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "Following the brutal Kalinga War, which Mauryan Emperor converted to Buddhism and promoted non-violence and moral welfare through stone edicts across India?",
             choices = listOf(
@@ -232,7 +232,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q051",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "Why is India's Gupta Empire (c. 320–550 CE) celebrated as a Classical Golden Age?",
             choices = listOf(
@@ -248,7 +248,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q052",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "How did Japan's Meiji Restoration (1868) respond to the threat of Western imperialism after Commodore Matthew Perry's arrival?",
             choices = listOf(
@@ -264,7 +264,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q053",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "Which five countries signed the Bangkok Declaration on August 8, 1967 to establish ASEAN?",
             choices = listOf(
@@ -280,7 +280,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q054",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "Which ancient Southeast Asian maritime thalassocracy centered in Sumatra controlled the Strait of Malacca trade routes and patronized Mahayana Buddhism from the 7th to 11th centuries?",
             choices = listOf(
@@ -296,7 +296,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q055",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             topicId = "top_wh_asia",
             stem = "Which principle of Mahatma Gandhi's leadership combined non-violent resistance with moral truth-force against British colonial rule?",
             choices = listOf(
@@ -314,7 +314,7 @@ object QuestionBankPart2 {
         // Domain 4: Geography & DRRM (15 questions)
         Question(
             id = "q056",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "A student describes Manila's position as 'north of Cavite and bordering Manila Bay.' Which of the Five Themes of Geography does this represent?",
             choices = listOf(
@@ -330,7 +330,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q057",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "If it is 12:00 noon at the Prime Meridian (0° longitude), what is the approximate solar time in Manila (121° E longitude, rounded to 120° E)?",
             choices = listOf(
@@ -346,7 +346,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q058",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "Why does Greenland appear nearly as large as Africa on a standard Mercator world map even though Africa is roughly 14 times bigger?",
             choices = listOf(
@@ -362,7 +362,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q059",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "Why does Baguio City experience significantly cooler temperatures than nearby coastal Pangasinan despite sharing roughly the same latitude?",
             choices = listOf(
@@ -378,7 +378,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q060",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "The Philippine Trench and the chain of active volcanoes along the archipelago were formed primarily by which type of tectonic plate boundary?",
             choices = listOf(
@@ -394,7 +394,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q061",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Which island marks the northernmost territorial point of the Philippine archipelago?",
             choices = listOf(
@@ -410,7 +410,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q062",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Which river is the longest river system in the Philippines, traversing Nueva Vizcaya, Isabela, and Cagayan?",
             choices = listOf(
@@ -426,7 +426,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q063",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Which monsoon wind system brings cool, relatively dry air from Siberia/China to the Philippines from November to February?",
             choices = listOf(
@@ -442,7 +442,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q064",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Under the Modified Coronas Climate Classification, Western Luzon (including Ilocos and Metro Manila) falls under Type I climate, characterized by:",
             choices = listOf(
@@ -458,7 +458,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q065",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Under RA 10121 (Philippine DRRM Act of 2010), which national agency leads the thematic pillar of 'Disaster Response'?",
             choices = listOf(
@@ -474,7 +474,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q066",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "In disaster risk analysis, why can a Category 4 typhoon cause catastrophic losses in an informal coastal settlement while causing minimal harm in an elevated, well-built community?",
             choices = listOf(
@@ -490,7 +490,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q067",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "When crossing the International Date Line (approx. 180° longitude) while traveling WESTWARD from Honolulu toward Manila, what happens to the calendar date?",
             choices = listOf(
@@ -506,7 +506,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q068",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "Which desert is the largest hot desert in the world, stretching across North Africa from the Atlantic Ocean to the Red Sea?",
             choices = listOf(
@@ -522,7 +522,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q069",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_ph_drrm",
             stem = "Which law/agency established the Philippine Exclusive Economic Zone (EEZ) extending 200 nautical miles from archipelagic baselines under UNCLOS?",
             choices = listOf(
@@ -538,7 +538,7 @@ object QuestionBankPart2 {
         ),
         Question(
             id = "q070",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             topicId = "top_geo_themes",
             stem = "What causes the seasonal reversal of monsoon winds across South and Southeast Asia?",
             choices = listOf(

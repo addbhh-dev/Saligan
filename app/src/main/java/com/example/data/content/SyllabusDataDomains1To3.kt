@@ -1,5 +1,6 @@
 package com.example.data.content
 
+import com.example.domain.model.BleptComponent
 import com.example.domain.model.KeyTerm
 import com.example.domain.model.NoteSection
 import com.example.domain.model.StudyNoteContent
@@ -9,302 +10,205 @@ import com.example.domain.model.SyllabusTopic
 object SyllabusDataDomains1To3 {
     val domains: List<SyllabusDomain> = listOf(
         SyllabusDomain(
-            id = "dom_foundations",
-            code = "D1",
-            title = "Foundations, Trends & Pedagogy in Social Studies",
-            shortTitle = "Foundations & Teaching",
-            tosWeightPercent = 12,
-            description = "Nature of Social Studies, MATATAG & K-12 Araling Panlipunan frameworks, research methods, and authentic assessment.",
+            id = "dom_ss_a",
+            code = "A",
+            title = "A: Trends & Issues",
+            shortTitle = "Trends & Issues",
+            tosWeightPercent = 10,
+            mockItemCount = 15,
+            description = "Contemporary global, regional, and Philippine social issues in Social Studies education (10% of Social Studies • 15 mock items).",
+            component = BleptComponent.SOCIAL_STUDIES,
+            topics = emptyList()
+        ),
+        SyllabusDomain(
+            id = "dom_ss_b",
+            code = "B",
+            title = "B: Geography",
+            shortTitle = "Geography",
+            tosWeightPercent = 15,
+            mockItemCount = 23,
+            description = "Five Themes of Geography, cartography, Philippine physical/human geography, climate, and RA 10121 DRRM framework (15% of Social Studies • 23 mock items).",
+            component = BleptComponent.SOCIAL_STUDIES,
             topics = listOf(
                 SyllabusTopic(
-                    id = "top_fnd_nature",
-                    domainId = "dom_foundations",
-                    code = "1.1",
-                    title = "Nature, Scope & Curriculum Frameworks",
-                    summary = "Evolution of Social Studies from NCSS integrative goals to the Philippine K-12 and MATATAG Araling Panlipunan curriculum.",
-                    estimatedMinutes = 12,
+                    id = "top_geo_themes",
+                    domainId = "dom_ss_b",
+                    code = "B.1",
+                    title = "Themes, Cartography & Earth Systems",
+                    summary = "Five Themes of Geography, latitude/longitude, map projections, plate tectonics, and Koppen climate zones.",
+                    estimatedMinutes = 13,
                     studyNotes = StudyNoteContent(
-                        overview = "Social Studies integrates the social sciences and humanities to promote civic competence. In the Philippines, Araling Panlipunan uses a spiral progression approach anchored on developing a 'mapanuri, mapagmuni, responsable, produktibo, makakalikasan, makatao, at makabansa' citizen.",
+                        overview = "Geography bridges physical Earth processes and human spatial organization. Mastering spatial coordinates, map projection trade-offs, and climatic determinants is essential for LET Social Studies.",
                         sections = listOf(
                             NoteSection(
-                                heading = "NCSS & Core Perspectives",
+                                heading = "Five Themes & Spatial Tools",
                                 bulletPoints = listOf(
-                                    "Citizenship Transmission: Passing down shared democratic heritage, civic duties, and constitutional ideals.",
-                                    "Social Science Approach: Training learners to think like historians, economists, geographers, and sociologists using inquiry.",
-                                    "Reflective Inquiry: Engaging learners in analyzing value conflicts and controversial public issues (John Dewey & Shirley Engle)."
+                                    "Five Themes (MR. HELP): Movement, Region, Human-Environment Interaction, Location (Absolute vs. Relative), Place.",
+                                    "Grid Coordinates: Latitude (parallels, 0° Equator to 90° N/S) measures north-south; Longitude (meridians, 0° Prime Meridian to 180°) determines time zones (15° = 1 hour).",
+                                    "Map Projections: Mercator preserves direction/shape for navigation but distorts polar area (Greenland looks huge); Robinson balances size and shape."
                                 )
                             ),
                             NoteSection(
-                                heading = "Philippine Araling Panlipunan Themes",
+                                heading = "Physical Processes",
                                 bulletPoints = listOf(
-                                    "Tao, Lipunan at Kapaligiran; Panahon, Pagpapatuloy at Pagbabago; Kultura, Pagkakakilanlan at Pagkabansa.",
-                                    "Karapatan, Pananagutan at Pagkamamamayan; Kapangyarihan, Awtoridad at Pamamahala.",
-                                    "Produksyon, Distribusyon at Pagkonsumo; Ugnayang Panrehiyon at Pandaigdig."
+                                    "Plate Tectonics: Convergent boundaries form trenches and volcanic arcs (Philippine Trench); divergent boundaries form mid-ocean ridges.",
+                                    "Tropical Climate Factors: Altitude lowers temperature (~6.5°C per 1,000 m), explaining why Baguio is cooler than Manila."
                                 )
                             )
                         )
                     ),
                     keyTerms = listOf(
-                        KeyTerm("Civic Competence", "The knowledge, intellectual processes, and democratic dispositions required of students to be active, engaged citizens."),
-                        KeyTerm("Spiral Progression", "Revisiting foundational concepts across grade levels with increasing depth and analytical complexity."),
-                        KeyTerm("Integrative Approach", "Blending history, geography, civics, economics, and culture around unifying civic themes.")
+                        KeyTerm("Absolute Location", "Exact position on Earth defined by latitude and longitude coordinates."),
+                        KeyTerm("International Date Line", "Roughly along 180° longitude where crossing changes the calendar date by one day."),
+                        KeyTerm("Mercator Projection", "Conformal cylindrical projection useful for marine navigation despite inflating high-latitude areas.")
                     ),
                     boardTips = listOf(
-                        "When a LET question asks for the ultimate goal of Araling Panlipunan, look for 'civic competence' or 'pagiging mabuting mamamayan'.",
-                        "Distinguish Reflective Inquiry (problem-solving social issues) from Citizenship Transmission (inculcating core heritage/values)."
+                        "Time zone calculation tip: Every 15° east = +1 hour; every 15° west = -1 hour.",
+                        "When asked why Mercator maps make Greenland look larger than Africa, answer 'area distortion at high latitudes'."
                     )
                 ),
                 SyllabusTopic(
-                    id = "top_fnd_research",
-                    domainId = "dom_foundations",
-                    code = "1.2",
-                    title = "Social Science Research & Historiography",
-                    summary = "Quantitative vs. qualitative designs, ethnographic fieldwork, historical criticism (external & internal), and primary sources.",
+                    id = "top_geo_ph_drrm",
+                    domainId = "dom_ss_b",
+                    code = "B.2",
+                    title = "Philippine Archipelago & Disaster Risk Reduction",
+                    summary = "Philippine regions, Pacific Ring of Fire, Coronas climate types, and RA 10121 (PDRRM Act).",
+                    estimatedMinutes = 13,
+                    studyNotes = StudyNoteContent(
+                        overview = "Composed of 7,641 islands situated along the Pacific Ring of Fire and Typhoon Belt, the Philippines has diverse archipelagic ecosystems and a comprehensive legal framework for Disaster Risk Reduction and Management.",
+                        sections = listOf(
+                            NoteSection(
+                                heading = "Philippine Physical & Regional Profile",
+                                bulletPoints = listOf(
+                                    "Extreme Points: Y'ami / Mavulis Island (North, Batanes) to Saluag Island (South, Tawi-Tawi); Mt. Apo (2,954 m) is the highest peak.",
+                                    "Longest River & Largest Lake: Cagayan River (longest), Laguna de Bay (largest lake).",
+                                    "Monsoons: Amihan (Northeast, cool/dry, Nov–Feb) and Habagat (Southwest, warm/rainy, June–Oct)."
+                                )
+                            ),
+                            NoteSection(
+                                heading = "Disaster Risk Reduction (RA 10121)",
+                                bulletPoints = listOf(
+                                    "Four Thematic Pillars: Prevention & Mitigation (DOST), Preparedness (DILG), Response (DSWD), Rehabilitation & Recovery (NEDA).",
+                                    "Community-Based DRRM: Shifts focus from reactive relief to proactive hazard mapping and local resilience."
+                                )
+                            )
+                        )
+                    ),
+                    keyTerms = listOf(
+                        KeyTerm("Amihan", "Cool, dry Northeast Monsoon prevailing in the Philippines from November to February."),
+                        KeyTerm("Habagat", "Warm, moisture-laden Southwest Monsoon bringing heavy rains from June to October."),
+                        KeyTerm("RA 10121", "Philippine Disaster Risk Reduction and Management Act of 2010 establishing NDRRMC.")
+                    ),
+                    boardTips = listOf(
+                        "Memorize the 4 DRRM lead agencies: Mitigation = DOST; Preparedness = DILG; Response = DSWD; Recovery = NEDA.",
+                        "Coronas Climate Types: Type I (two pronounced seasons, Western Luzon) vs. Type II (no dry season, pronounced rainfall Nov–Jan, Eastern coast)."
+                    )
+                )
+            )
+        ),
+        SyllabusDomain(
+            id = "dom_ss_c",
+            code = "C",
+            title = "C: Economics",
+            shortTitle = "Economics",
+            tosWeightPercent = 10,
+            mockItemCount = 15,
+            description = "Scarcity & choice, supply-demand equilibrium, market structures, GDP/GNP, monetary/fiscal policy, and Philippine taxation (10% of Social Studies • 15 mock items).",
+            component = BleptComponent.SOCIAL_STUDIES,
+            topics = listOf(
+                SyllabusTopic(
+                    id = "top_eco_micro",
+                    domainId = "dom_ss_c",
+                    code = "C.1",
+                    title = "Scarcity, Supply-Demand & Market Structures",
+                    summary = "Opportunity cost, PPF, laws of supply & demand, elasticity, and perfect vs. imperfect competition.",
                     estimatedMinutes = 14,
                     studyNotes = StudyNoteContent(
-                        overview = "Social Studies educators evaluate evidence rigorously. In historical research, external criticism checks authenticity of the source, whereas internal criticism tests the credibility and accuracy of its content.",
+                        overview = "Economics studies how societies allocate scarce resources among competing ends. Every economic choice carries an opportunity cost—the value of the next best forgone alternative.",
                         sections = listOf(
                             NoteSection(
-                                heading = "Historical Criticism",
+                                heading = "Microeconomic Core Principles",
                                 bulletPoints = listOf(
-                                    "External Criticism (Authenticity): Examines paper age, ink, handwriting, provenance, and anachronisms to verify a document is not forged.",
-                                    "Internal Criticism (Credibility): Evaluates author bias, eyewitness proximity, corroboration, and consistency of claims.",
-                                    "Primary vs. Secondary Sources: Diaries, treaties, artifacts, and census records are primary; textbooks and biographies are secondary."
+                                    "Law of Demand: Ceteris paribus, as price rises, quantity demanded falls (inverse relationship).",
+                                    "Law of Supply: Ceteris paribus, as price rises, quantity supplied rises (direct relationship).",
+                                    "Price Elasticity: Necessities like rice and insulin are price inelastic; luxury items are price elastic."
                                 )
                             ),
                             NoteSection(
-                                heading = "Qualitative & Quantitative Designs",
+                                heading = "Four Market Structures",
                                 bulletPoints = listOf(
-                                    "Ethnography: Immersive participant observation studying a cultural group's norms and lived meanings.",
-                                    "Phenomenology: Exploring the essence of lived human experiences around a shared event.",
-                                    "Correlational vs. Experimental: Correlational measures association without manipulation; experimental tests causation with control groups."
+                                    "Perfect Competition: Many sellers, identical products, price takers (e.g., agricultural produce in open markets).",
+                                    "Monopolistic Competition: Many sellers, differentiated products (e.g., milk tea shops, clothing brands).",
+                                    "Oligopoly: Few dominant firms with high barriers and mutual interdependence (e.g., telecoms, oil refining).",
+                                    "Monopoly: Single seller with no close substitutes (e.g., local water/electric distribution utilities)."
                                 )
                             )
                         )
                     ),
                     keyTerms = listOf(
-                        KeyTerm("External Criticism", "Testing the physical genuineness and authorship of a historical artifact or document."),
-                        KeyTerm("Internal Criticism", "Evaluating the truthfulness, bias, and reliability of the statements inside a verified source."),
-                        KeyTerm("Triangulation", "Using multiple methods, sources, or investigators to cross-check findings and strengthen validity.")
+                        KeyTerm("Opportunity Cost", "The value of the next best alternative given up when making an economic decision."),
+                        KeyTerm("Ceteris Paribus", "Latin phrase meaning 'all other factors held constant' used in economic modeling."),
+                        KeyTerm("Price Ceiling", "Legally mandated maximum price set below equilibrium, often causing shortages if binding.")
                     ),
                     boardTips = listOf(
-                        "Remember the mnemonic: EXternal = EXterior/physical genuineness; INternal = INformation/meaning credibility.",
-                        "William Henry Scott's debunking of the Code of Kalantiaw is the classic Philippine example of historical criticism."
+                        "Distinguish 'change in quantity demanded' (movement along the curve due to price) from 'change in demand' (shift of the entire curve due to income, taste, etc.).",
+                        "A binding price floor (e.g., minimum wage above equilibrium) creates a surplus."
                     )
                 ),
                 SyllabusTopic(
-                    id = "top_fnd_pedagogy",
-                    domainId = "dom_foundations",
-                    code = "1.3",
-                    title = "Instructional Strategies & Authentic Assessment",
-                    summary = "Inquiry-based learning, role-play, issue-centered instruction, graphic organizers, and performance-based rubrics.",
-                    estimatedMinutes = 11,
-                    studyNotes = StudyNoteContent(
-                        overview = "Effective Social Studies teaching moves away from rote memorization of dates toward concept attainment, document-based inquiry, civic simulations, and performance tasks.",
-                        sections = listOf(
-                            NoteSection(
-                                heading = "High-Impact Strategies",
-                                bulletPoints = listOf(
-                                    "Jurisprudential Inquiry (Oliver & Shaver): Students examine legal/ethical dilemmas using constitutional principles and structured debate.",
-                                    "Document-Based Question (DBQ): Analyzing primary excerpts, political cartoons, and maps to construct historical arguments.",
-                                    "Graphic Organizers: Timelines for chronology, Venn diagrams for compare-contrast, Cause-Effect fishbone maps."
-                                )
-                            ),
-                            NoteSection(
-                                heading = "Assessment in Social Studies",
-                                bulletPoints = listOf(
-                                    "Authentic Assessment: Mock trials, community action plans, policy briefs, and portfolio reflections.",
-                                    "Holistic vs. Analytic Rubrics: Analytic breaks down criteria (e.g., evidence, reasoning, clarity) for diagnostic feedback."
-                                )
-                            )
-                        )
-                    ),
-                    keyTerms = listOf(
-                        KeyTerm("Jurisprudential Inquiry", "Teaching model where students analyze public policy controversies through legal and ethical reasoning."),
-                        KeyTerm("Analytic Rubric", "Scoring tool that evaluates separate dimensions of a performance task individually.")
-                    ),
-                    boardTips = listOf(
-                        "If a scenario shows students analyzing conflicting primary sources to form a thesis, choose 'Historical Inquiry / DBQ' over lecture.",
-                        "Role-playing a Senate hearing or Barangay assembly builds civic empathy and procedural knowledge simultaneously."
-                    )
-                )
-            )
-        ),
-        SyllabusDomain(
-            id = "dom_ph_history",
-            code = "D2",
-            title = "Philippine History, Government & Constitution",
-            shortTitle = "PH History & Gov",
-            tosWeightPercent = 24,
-            description = "Pre-colonial societies through contemporary republics, plus the 1987 Constitution, governance, and agrarian/local laws.",
-            topics = listOf(
-                SyllabusTopic(
-                    id = "top_ph_precolonial",
-                    domainId = "dom_ph_history",
-                    code = "2.1",
-                    title = "Pre-Colonial Philippines & Maritime Networks",
-                    summary = "Barangay governance, social stratification, Babaylan leadership, Laguna Copperplate Inscription, and Mindanao sultanates.",
+                    id = "top_eco_macro",
+                    domainId = "dom_ss_c",
+                    code = "C.2",
+                    title = "Macroeconomics, BSP Monetary Policy & Taxation",
+                    summary = "GDP vs. GNI, inflation, BSP monetary tools, fiscal policy, comparative advantage, and Philippine tax reforms.",
                     estimatedMinutes = 15,
                     studyNotes = StudyNoteContent(
-                        overview = "Long before 1521, Philippine communities were interconnected via maritime trade with China, Champa, Srivijaya, and Majapahit. Society centered on the barangay (30–100 families) led by a Datu, while Sulu and Maguindanao established centralized Islamic sultanates.",
+                        overview = "Macroeconomics examines aggregate output, price stability, employment, and trade. In the Philippines, Bangko Sentral ng Pilipinas (BSP) steers monetary policy while Congress and DOF manage fiscal policy.",
                         sections = listOf(
                             NoteSection(
-                                heading = "Social Structure & Governance",
+                                heading = "National Income & Inflation",
                                 bulletPoints = listOf(
-                                    "Tagalog Classes: Maginoo (nobles/datu), Maharlika (warrior-freemen), Timawa (commoners in Visayas), Alipin (Namamahay with property vs. Saguiguilid living in master's household).",
-                                    "Visayan Classes: Datu, Timawa, Oripun (tumataban, tumarampuk, ayuey).",
-                                    "Spiritual & Cultural Leadership: Babaylan (Visayas) / Catalonan (Tagalog) were predominantly female shamans, healers, and keepers of oral lore."
+                                    "GDP (Gross Domestic Product): Total market value of final goods/services produced WITHIN Philippine borders (C + I + G + (X - M)).",
+                                    "GNI (formerly GNP): GDP plus net factor income from abroad (e.g., OFW remittances/income).",
+                                    "Inflation Types: Demand-pull ('too much money chasing too few goods') vs. Cost-push (rising input/oil/wage costs)."
                                 )
                             ),
                             NoteSection(
-                                heading = "Early Records & Sultanates",
+                                heading = "Fiscal vs. Monetary Policy",
                                 bulletPoints = listOf(
-                                    "Laguna Copperplate Inscription (900 CE / Saka 822): Oldest known written document in the Philippines, written in Kawi script recording debt acquittal.",
-                                    "Sultanate of Sulu (c. 1450): Founded by Sharif ul-Hashim (Abu Bakr), organizing governance under the Ruma Bichara council.",
-                                    "Sultanate of Maguindanao: Consolidated by Sharif Muhammad Kabungsuan in the early 16th century."
+                                    "Fiscal Policy (Gov't Spending & Taxes): Expansionary (cut taxes/raise spending during recession); Contractionary (raise taxes/cut spending to tame inflation).",
+                                    "Monetary Policy (BSP): Open Market Operations, Reserve Requirement Ratio, and Policy Interest Rate (RRP).",
+                                    "Progressive vs. Regressive Tax: Income tax is progressive (higher rate for higher earners); VAT (12%) is regressive in burden relative to income."
                                 )
                             )
                         )
                     ),
                     keyTerms = listOf(
-                        KeyTerm("Sanduguan", "Blood compact ritual sealing friendship, alliance, or peace between datus or foreign leaders."),
-                        KeyTerm("Aliping Namamahay", "Dependent class owning their own house and serving the master seasonally or through harvest shares."),
-                        KeyTerm("Laguna Copperplate", "900 CE Kawi-script metal plate proving early legal literacy and Southeast Asian diplomatic ties.")
+                        KeyTerm("Comparative Advantage", "David Ricardo's principle that nations gain from trade by specializing in goods with lower opportunity cost."),
+                        KeyTerm("Gini Coefficient", "Statistical measure (0 to 1) of income inequality within a population."),
+                        KeyTerm("Progressive Tax", "Tax system where the marginal tax rate increases as taxable income rises.")
                     ),
                     boardTips = listOf(
-                        "Distinguish Aliping Namamahay (has own house/property, cannot be sold) from Aliping Saguiguilid (household dependent).",
-                        "Never confuse Sulu's founder (Sharif ul-Hashim / Abu Bakr) with Maguindanao's (Sharif Kabungsuan) or the earlier missionary Makhdum Karim."
-                    )
-                ),
-                SyllabusTopic(
-                    id = "top_ph_spanish_rev",
-                    domainId = "dom_ph_history",
-                    code = "2.2",
-                    title = "Spanish Rule, Propaganda & the 1896 Revolution",
-                    summary = "Reduccion, Galleon Trade, secularization, Cavite Mutiny, La Solidaridad, Katipunan, and the Malolos Republic.",
-                    estimatedMinutes = 18,
-                    studyNotes = StudyNoteContent(
-                        overview = "Spanish colonization reshaped settlement via reduccion ('bajo el son de la campana') and economic extraction via polo y servicio, vandala, and the Manila-Acapulco Galleon Trade (1565–1815). Rising ilustrado consciousness and grassroots Katipunan mobilization culminated in Asia's first constitutional republic.",
-                        sections = listOf(
-                            NoteSection(
-                                heading = "Colonial Institutions",
-                                bulletPoints = listOf(
-                                    "Reduccion: Resettling scattered barangays into compact pueblos around the church plaza.",
-                                    "Encomienda & Tribute: Royal grant to collect tribute (replaced later by direct taxation and cedula personal in 1884).",
-                                    "Polo y Servicio: 40-day forced labor (reduced to 15 days in 1884) for men aged 16–60; exemption paid via falla."
-                                )
-                            ),
-                            NoteSection(
-                                heading = "Propaganda to Malolos Republic",
-                                bulletPoints = listOf(
-                                    "1872 Watershed: Cavite Mutiny & execution of GOMBURZA (Gomez, Burgos, Zamora) awakened Filipino nationalism.",
-                                    "Propaganda Movement: Reformist, assimilationist campaign in Spain via La Solidaridad (Lopez Jaena, M.H. del Pilar, Jose Rizal).",
-                                    "Katipunan (KKK, July 7, 1892): Founded by Bonifacio, Plata, Diwa, Diaz, Arellano; Emilio Jacinto wrote the Kartilya ng Katipunan.",
-                                    "First Philippine Republic: Declaration of Independence in Kawit (June 12, 1898); Malolos Congress drafted the 1899 Constitution under Felipe Calderon."
-                                )
-                            )
-                        )
-                    ),
-                    keyTerms = listOf(
-                        KeyTerm("Secularization", "Movement led by Fr. Pedro Pelaez and Fr. Jose Burgos to transfer parishes from Spanish friars to Filipino secular priests."),
-                        KeyTerm("Kartilya ng Katipunan", "Moral and civic primer of the KKK authored by Emilio Jacinto ('Brains of the Katipunan')."),
-                        KeyTerm("Pact of Biak-na-Bato", "1897 truce mediated by Pedro Paterno between Aguinaldo and Governor-General Primo de Rivera.")
-                    ),
-                    boardTips = listOf(
-                        "Distinguish Propaganda goals (assimilation as a province of Spain, representation in Cortes) from Katipunan goals (total separation/independence).",
-                        "Apolinario Mabini is 'Brains of the Revolution' (El Verdadero Decalogo), while Emilio Jacinto is 'Brains of the Katipunan'."
-                    )
-                ),
-                SyllabusTopic(
-                    id = "top_ph_modern",
-                    domainId = "dom_ph_history",
-                    code = "2.3",
-                    title = "American Era, Commonwealth, WWII & Contemporary Republics",
-                    summary = "Benevolent Assimilation, Jones Law, Tydings-McDuffie, Commonwealth, Japanese Occupation, Martial Law & EDSA People Power.",
-                    estimatedMinutes = 16,
-                    studyNotes = StudyNoteContent(
-                        overview = "Following the Treaty of Paris (1898) and the Philippine-American War, the US established civil government via the Schurman & Taft Commissions, gradual Filipinization (Jones Law 1916), and the 10-year Commonwealth transition under Manuel L. Quezon.",
-                        sections = listOf(
-                            NoteSection(
-                                heading = "Transition to Independence & War",
-                                bulletPoints = listOf(
-                                    "Philippine Organic Act (1902): Created the bicameral system with an elected Philippine Assembly (1907).",
-                                    "Jones Law (1916): Promised independence once a stable government was established; created an all-Filipino Senate.",
-                                    "Tydings-McDuffie Act (1934): Established the 10-year Commonwealth (1935 Constitution, Claro M. Recto as Convention President).",
-                                    "Japanese Occupation (1942–1945): Second Republic under Jose P. Laurel; HUKBALAHAP guerrilla resistance led by Luis Taruc."
-                                )
-                            ),
-                            NoteSection(
-                                heading = "Post-War Republic to Contemporary Era",
-                                bulletPoints = listOf(
-                                    "July 4, 1946: Third Republic inaugurated under Manuel Roxas; marked by Bell Trade Act (Parity Rights) and US Military Bases Agreement.",
-                                    "Proclamation 1081 (Sept 21, 1972): Placed the Philippines under Martial Law; 1973 Constitution shifted toward parliamentary-authoritarian rule.",
-                                    "1986 EDSA People Power: Peaceful civic uprising restoring democracy under Corazon Aquino and the 1987 Freedom/Constitutional framework."
-                                )
-                            )
-                        )
-                    ),
-                    keyTerms = listOf(
-                        KeyTerm("Parity Rights", "1946 amendment granting US citizens equal rights with Filipinos to exploit Philippine natural resources."),
-                        KeyTerm("Filipino First Policy", "President Carlos P. Garcia's nationalist economic policy prioritizing Filipino-owned enterprises."),
-                        KeyTerm("EDSA People Power", "1986 non-violent revolution that toppled authoritarian rule and restored constitutional democracy.")
-                    ),
-                    boardTips = listOf(
-                        "Match Presidents to signature laws: Magsaysay (NARRA, Golden Age of Barrios), Macapagal (Agricultural Land Reform Code RA 3844 & June 12 Independence Day change), Ramos (Philippines 2000 & Social Reform Agenda)."
-                    )
-                ),
-                SyllabusTopic(
-                    id = "top_ph_consti",
-                    domainId = "dom_ph_history",
-                    code = "2.4",
-                    title = "1987 Constitution, Governance & Special Laws",
-                    summary = "Bill of Rights, Three Branches, Checks and Balances, Constitutional Commissions, RA 7160 (LGC), and CARL.",
-                    estimatedMinutes = 17,
-                    studyNotes = StudyNoteContent(
-                        overview = "The 1987 Constitution (ratified Feb 2, 1987; drafted by the 1986 Constitutional Commission headed by Cecilia Munoz-Palma) safeguards democratic checks and balances, social justice, and human rights.",
-                        sections = listOf(
-                            NoteSection(
-                                heading = "Core Constitutional Architecture",
-                                bulletPoints = listOf(
-                                    "Article II (State Principles): Civilian supremacy over the military; independent foreign policy; nuclear-free principle.",
-                                    "Article III (Bill of Rights): Due process, equal protection, Miranda rights (Sec. 12), writ of habeas corpus, freedom of speech & press.",
-                                    "Article VI–VIII (Separation of Powers): Bicameral Congress (24 Senators, District & Party-List Reps), President (single 6-year term), Supreme Court (15 Justices with judicial review)."
-                                )
-                            ),
-                            NoteSection(
-                                heading = "Constitutional Commissions & Key Statutes",
-                                bulletPoints = listOf(
-                                    "Three Independent Commissions (Art. IX): CSC (Civil Service), COMELEC (Elections), COA (Audit).",
-                                    "Local Government Code of 1991 (RA 7160): Devolution of basic services and National Tax Allotment (formerly IRA) to LGUs.",
-                                    "CARL (RA 6657): Comprehensive Agrarian Reform Law enacted under Corazon Aquino."
-                                )
-                            )
-                        )
-                    ),
-                    keyTerms = listOf(
-                        KeyTerm("Writ of Amparo", "Protective judicial remedy available to any person whose right to life, liberty, and security is violated or threatened."),
-                        KeyTerm("Writ of Habeas Data", "Remedy protecting a person's right to privacy in life, liberty, or security regarding unlawfully gathered data."),
-                        KeyTerm("Party-List System", "Constitutional mechanism allocating 20% of House seats to marginalized and underrepresented sectors.")
-                    ),
-                    boardTips = listOf(
-                        "Memorize the 3 Inherent Powers of the State: Police Power (public welfare), Eminent Domain (taking private property for public use with just compensation), and Taxation.",
-                        "Remember: Impeachment is initiated by the House of Representatives (1/3 vote) and tried by the Senate (2/3 vote to convict)."
+                        "Remember: OFW remittances boost GNI (citizen/resident factor income), while foreign factories inside Laguna boost Philippine GDP.",
+                        "When BSP raises interest rates or reserve requirements, it is practicing contractionary monetary policy to curb inflation."
                     )
                 )
             )
         ),
         SyllabusDomain(
-            id = "dom_world_history",
-            code = "D3",
-            title = "Asian & World History and Civilizations",
-            shortTitle = "Asian & World History",
-            tosWeightPercent = 18,
-            description = "River valley cradles, Classical Antiquity, Medieval to Modern revolutions, Asian empires, Cold War, and ASEAN.",
+            id = "dom_ss_d",
+            code = "D",
+            title = "D: History – World & Asian",
+            shortTitle = "History – World & Asian",
+            tosWeightPercent = 10,
+            mockItemCount = 15,
+            description = "River valley cradles, Classical Antiquity, Medieval to Modern revolutions, Asian empires, Cold War, and ASEAN (10% of Social Studies • 15 mock items).",
+            component = BleptComponent.SOCIAL_STUDIES,
             topics = listOf(
                 SyllabusTopic(
                     id = "top_wh_ancient",
-                    domainId = "dom_world_history",
-                    code = "3.1",
+                    domainId = "dom_ss_d",
+                    code = "D.1",
                     title = "River Valley & Classical Civilizations",
                     summary = "Mesopotamia, Egypt, Indus, Shang China, Classical Greece & Rome, and enduring contributions to law, science, and governance.",
                     estimatedMinutes = 14,
@@ -341,8 +245,8 @@ object SyllabusDataDomains1To3 {
                 ),
                 SyllabusTopic(
                     id = "top_wh_modern",
-                    domainId = "dom_world_history",
-                    code = "3.2",
+                    domainId = "dom_ss_d",
+                    code = "D.2",
                     title = "Renaissance, Revolutions & Global Conflicts",
                     summary = "Humanism, Reformation, Scientific Revolution, Enlightenment, Industrialization, WWI/WWII, and the Cold War.",
                     estimatedMinutes = 15,
@@ -379,8 +283,8 @@ object SyllabusDataDomains1To3 {
                 ),
                 SyllabusTopic(
                     id = "top_wh_asia",
-                    domainId = "dom_world_history",
-                    code = "3.3",
+                    domainId = "dom_ss_d",
+                    code = "D.3",
                     title = "Asian Civilizations, Decolonization & ASEAN",
                     summary = "Indian & Chinese dynasties, Meiji Restoration, Asian nationalism, and ASEAN's role in Southeast Asian regionalism.",
                     estimatedMinutes = 14,

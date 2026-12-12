@@ -13,9 +13,18 @@ import com.example.domain.importer.ParsedImportedLesson
 import com.example.domain.importer.ParsedImportedQuestion
 import com.example.domain.importer.SaliganContentImporter
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.KeyTerm
+import com.example.domain.model.MythFactItem
 import com.example.domain.model.NoteSection
+import com.example.domain.model.Question
 import com.example.domain.model.QuestionDifficulty
+import com.example.domain.model.ReviewStatus
+import com.example.domain.model.RichLessonContent
+import com.example.domain.model.RichLessonSection
+import com.example.domain.model.RichQuickCheck
+import com.example.domain.model.RichSectionType
+import com.example.domain.model.SituationalTrap
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,10 +43,15 @@ enum class CustomContentEditorMode {
 data class QuestionDraftState(
     val editingId: String? = null,
     val component: BleptComponent = BleptComponent.SOCIAL_STUDIES,
-    val domainId: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().id,
-    val subjectName: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().shortTitle,
-    val topicId: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().topics.firstOrNull()?.id.orEmpty(),
-    val tosTopic: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().topics.firstOrNull()?.title.orEmpty(),
+    val domainId: String = SaliganContentCatalog.findDomain("dom_ss_g")?.id
+        ?: SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().id,
+    val subjectName: String = SaliganContentCatalog.findDomain("dom_ss_g")?.shortTitle
+        ?: SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().shortTitle,
+    val topicId: String = SaliganContentCatalog.findDomain("dom_ss_g")?.topics?.firstOrNull()?.id.orEmpty(),
+    val tosTopic: String = SaliganContentCatalog.findDomain("dom_ss_g")?.topics?.firstOrNull()?.title.orEmpty(),
+    val competencyCode: String = "",
+    val cognitiveLevel: CognitiveLevel = CognitiveLevel.UNTAGGED,
+    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED,
     val stem: String = "",
     val choices: List<String> = List(4) { "" },
     val correctIndex: Int = 0,
@@ -48,12 +62,23 @@ data class QuestionDraftState(
     val returnToLessonEditor: Boolean = false
 )
 
+data class RichLessonSectionDraft(
+    val type: RichSectionType = RichSectionType.DEFINE,
+    val heading: String = "",
+    val paragraphs: List<String> = listOf(""),
+    val example: String = "",
+    val quickCheckQuestion: String = "",
+    val quickCheckAnswer: String = ""
+)
+
 data class LessonDraftState(
     val id: String = "",
     val isNew: Boolean = true,
     val component: BleptComponent = BleptComponent.SOCIAL_STUDIES,
-    val domainId: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().id,
-    val subjectName: String = SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().shortTitle,
+    val domainId: String = SaliganContentCatalog.findDomain("dom_ss_g")?.id
+        ?: SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().id,
+    val subjectName: String = SaliganContentCatalog.findDomain("dom_ss_g")?.shortTitle
+        ?: SaliganContentCatalog.domainsForComponent(BleptComponent.SOCIAL_STUDIES).first().shortTitle,
     val tosTopic: String = "",
     val code: String = "CUSTOM",
     val title: String = "",
@@ -63,6 +88,13 @@ data class LessonDraftState(
     val keyTerms: List<KeyTerm> = emptyList(),
     val boardTips: List<String> = emptyList(),
     val estimatedMinutes: Int = 10,
+    val upgradesTopicId: String = "",
+    val hook: String = "",
+    val objectives: List<String> = emptyList(),
+    val richSections: List<RichLessonSectionDraft> = emptyList(),
+    val myths: List<MythFactItem> = emptyList(),
+    val traps: List<SituationalTrap> = emptyList(),
+    val keyPoints: List<String> = emptyList(),
     val validationError: String? = null
 )
 
@@ -174,13 +206,12 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
     ) {
         val comp = presetComponent ?: BleptComponent.SOCIAL_STUDIES
         val domains = SaliganContentCatalog.domainsForComponent(comp)
-        val domain = domains.firstOrNull { it.id == presetDomainId } ?: domains.first()
+        val domain = domains.firstOrNull { it.id == presetDomainId }
+            ?: domains.firstOrNull { it.topics.isNotEmpty() }
+            ?: domains.first()
         val firstTopic = domain.topics.firstOrNull { it.id == presetTopicId } ?: domain.topics.firstOrNull()
         val topicId = presetTopicId?.takeIf { it.isNotBlank() } ?: firstTopic?.id ?: domain.id
-        val subject = presetSubjectName?.takeIf { it.isNotBlank() } ?: when (comp) {
-            BleptComponent.GENERAL_EDUCATION, BleptComponent.PROFESSIONAL_EDUCATION -> firstTopic?.title ?: domain.shortTitle
-            BleptComponent.SOCIAL_STUDIES -> domain.shortTitle
-        }
+        val subject = presetSubjectName?.takeIf { it.isNotBlank() } ?: domain.shortTitle
         val tosTopic = presetTosTopic?.takeIf { it.isNotBlank() } ?: firstTopic?.title ?: domain.shortTitle
 
         completedExitMessage.value = null
@@ -192,6 +223,9 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             subjectName = subject,
             topicId = topicId,
             tosTopic = tosTopic,
+            competencyCode = "",
+            cognitiveLevel = CognitiveLevel.UNTAGGED,
+            reviewStatus = ReviewStatus.APPROVED,
             stem = "",
             choices = List(4) { "" },
             correctIndex = 0,
@@ -210,6 +244,43 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
     fun duplicateQuestion(entity: ImportedQuestionEntity) {
         loadQuestionIntoEditor(entity = entity, asDuplicate = true)
+    }
+
+    fun cloneBuiltInQuestion(question: Question) {
+        val domain = SaliganContentCatalog.findDomain(question.domainId)
+        val topic = SaliganContentCatalog.findTopic(question.topicId)
+        val component = domain?.component ?: BleptComponent.SOCIAL_STUDIES
+        val paddedChoices = List(4) { idx -> question.choices.getOrElse(idx) { "" } }
+        val safeCorrect = question.correctIndex.coerceIn(0, 3)
+        val parsedRationales = CustomContentCodec.parsePerChoiceRationales(
+            rawRationale = question.rationale,
+            correctIndex = safeCorrect,
+            choiceCount = 4
+        )
+        val subject = domain?.shortTitle ?: component.shortTitle
+
+        completedExitMessage.value = null
+        editorStatusMessage.value = null
+        questionDraft.value = QuestionDraftState(
+            editingId = null,
+            component = component,
+            domainId = domain?.id ?: question.domainId,
+            subjectName = subject,
+            topicId = question.topicId,
+            tosTopic = topic?.title ?: domain?.shortTitle ?: "",
+            competencyCode = question.competencyCode,
+            cognitiveLevel = question.cognitiveLevel,
+            reviewStatus = ReviewStatus.APPROVED,
+            stem = "${question.stem.trim()} (Custom Copy)",
+            choices = paddedChoices,
+            correctIndex = safeCorrect,
+            rationales = parsedRationales,
+            difficulty = question.difficulty,
+            referenceHint = question.referenceHint,
+            validationError = null,
+            returnToLessonEditor = false
+        )
+        editorMode.value = CustomContentEditorMode.QUESTION_EDITOR
     }
 
     private fun loadQuestionIntoEditor(entity: ImportedQuestionEntity, asDuplicate: Boolean) {
@@ -235,6 +306,13 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             subjectName = entity.subjectName.ifBlank { domain?.shortTitle ?: component.shortTitle },
             topicId = entity.topicId,
             tosTopic = entity.tosTopic,
+            competencyCode = CustomContentCodec.normalizeCompetencyCode(entity.competencyCode),
+            cognitiveLevel = CustomContentCodec.normalizeCognitiveLevel(entity.cognitiveLevel),
+            reviewStatus = if (asDuplicate) {
+                ReviewStatus.APPROVED
+            } else {
+                CustomContentCodec.normalizeReviewStatus(entity.reviewStatus)
+            },
             stem = if (asDuplicate) "${entity.stem.trim()} (Copy)" else entity.stem,
             choices = paddedChoices,
             correctIndex = safeCorrect,
@@ -249,13 +327,9 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
     fun updateQuestionComponent(component: BleptComponent) {
         val domains = SaliganContentCatalog.domainsForComponent(component)
-        val domain = domains.first()
+        val domain = domains.firstOrNull { it.topics.isNotEmpty() } ?: domains.first()
         val firstTopic = domain.topics.firstOrNull()
-        val subject = when (component) {
-            BleptComponent.GENERAL_EDUCATION, BleptComponent.PROFESSIONAL_EDUCATION ->
-                firstTopic?.title ?: domain.shortTitle
-            BleptComponent.SOCIAL_STUDIES -> domain.shortTitle
-        }
+        val subject = domain.shortTitle
         val tosTopic = firstTopic?.title ?: domain.shortTitle
         questionDraft.update {
             it.copy(
@@ -285,11 +359,7 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
     fun selectQuestionSyllabusTopic(topic: SyllabusTopic) {
         questionDraft.update { draft ->
-            val updatedSubject = when (draft.component) {
-                BleptComponent.GENERAL_EDUCATION, BleptComponent.PROFESSIONAL_EDUCATION -> topic.title
-                BleptComponent.SOCIAL_STUDIES ->
-                    SaliganContentCatalog.findDomain(topic.domainId)?.shortTitle ?: draft.subjectName
-            }
+            val updatedSubject = SaliganContentCatalog.findDomain(topic.domainId)?.shortTitle ?: draft.subjectName
             draft.copy(
                 domainId = topic.domainId,
                 subjectName = updatedSubject,
@@ -306,6 +376,18 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
     fun updateQuestionTosTopic(value: String) {
         questionDraft.update { it.copy(tosTopic = value, validationError = null) }
+    }
+
+    fun updateQuestionCompetencyCode(value: String) {
+        questionDraft.update { it.copy(competencyCode = value, validationError = null) }
+    }
+
+    fun updateQuestionCognitiveLevel(level: CognitiveLevel) {
+        questionDraft.update { it.copy(cognitiveLevel = level, validationError = null) }
+    }
+
+    fun updateQuestionReviewStatus(status: ReviewStatus) {
+        questionDraft.update { it.copy(reviewStatus = status, validationError = null) }
     }
 
     fun updateQuestionStem(value: String) {
@@ -398,6 +480,9 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             rationale = formattedRationale,
             difficulty = draft.difficulty.name,
             referenceHint = cleanRefHint,
+            competencyCode = CustomContentCodec.normalizeCompetencyCode(draft.competencyCode),
+            cognitiveLevel = draft.cognitiveLevel.name,
+            reviewStatus = draft.reviewStatus.name,
             importedAt = now
         )
 
@@ -421,7 +506,10 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
     fun startNewLesson() {
         val defaultComp = BleptComponent.SOCIAL_STUDIES
-        val defaultDomain = SaliganContentCatalog.domainsForComponent(defaultComp).first()
+        val defaultDomains = SaliganContentCatalog.domainsForComponent(defaultComp)
+        val defaultDomain = defaultDomains.firstOrNull { it.id == "dom_ss_g" }
+            ?: defaultDomains.firstOrNull { it.topics.isNotEmpty() }
+            ?: defaultDomains.first()
         val newId = "custom_lesson_${System.currentTimeMillis()}"
         completedExitMessage.value = null
         editorStatusMessage.value = null
@@ -460,6 +548,7 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         val sections = if (existingSections.isEmpty()) defaultLessonSections() else existingSections
         val terms = SaliganContentImporter.deserializeKeyTerms(entity.keyTermsJson)
         val tips = SaliganContentImporter.deserializeStringList(entity.boardTipsJson)
+        val rich = CustomContentCodec.deserializeRichContent(entity.richContentJson)
 
         completedExitMessage.value = null
         editorStatusMessage.value = null
@@ -478,6 +567,22 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             keyTerms = terms,
             boardTips = tips,
             estimatedMinutes = entity.estimatedMinutes.coerceIn(3, 90),
+            upgradesTopicId = if (asDuplicate) "" else rich?.upgradesTopicId.orEmpty(),
+            hook = rich?.hook.orEmpty(),
+            objectives = rich?.objectives.orEmpty(),
+            richSections = rich?.sections.orEmpty().map { sec ->
+                RichLessonSectionDraft(
+                    type = sec.type,
+                    heading = sec.heading,
+                    paragraphs = sec.paragraphs.ifEmpty { listOf("") },
+                    example = sec.example,
+                    quickCheckQuestion = sec.quickCheck?.question.orEmpty(),
+                    quickCheckAnswer = sec.quickCheck?.answer.orEmpty()
+                )
+            },
+            myths = rich?.myths.orEmpty(),
+            traps = rich?.traps.orEmpty(),
+            keyPoints = rich?.keyPoints.orEmpty(),
             validationError = null
         )
         editorMode.value = CustomContentEditorMode.LESSON_EDITOR
@@ -640,6 +745,241 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         }
     }
 
+    fun updateLessonUpgradesTopicId(topicId: String) {
+        lessonDraft.update { it.copy(upgradesTopicId = topicId) }
+    }
+
+    fun updateLessonHook(value: String) {
+        lessonDraft.update { it.copy(hook = value) }
+    }
+
+    fun addLessonObjective() {
+        lessonDraft.update { it.copy(objectives = it.objectives + "") }
+    }
+
+    fun updateLessonObjective(index: Int, value: String) {
+        lessonDraft.update { draft ->
+            if (index !in draft.objectives.indices) return@update draft
+            val next = draft.objectives.toMutableList()
+            next[index] = value
+            draft.copy(objectives = next)
+        }
+    }
+
+    fun removeLessonObjective(index: Int) {
+        lessonDraft.update { draft ->
+            if (index !in draft.objectives.indices) return@update draft
+            val next = draft.objectives.toMutableList()
+            next.removeAt(index)
+            draft.copy(objectives = next)
+        }
+    }
+
+    fun prefillFourPartRichSections() {
+        lessonDraft.update { draft ->
+            val existingTypes = draft.richSections.map { it.type }.toSet()
+            val missing = RichSectionType.entries.filter { it !in existingTypes }.map { type ->
+                val defaultHeading = when (type) {
+                    RichSectionType.DEFINE -> "Core Definition & Scope"
+                    RichSectionType.EXPLAIN -> "Classroom Application & Mechanics"
+                    RichSectionType.DISCUSS -> "Commonly Confused vs Related Concepts"
+                    RichSectionType.SYNTHESIZE -> "Synthesis & Board Exam Perspective"
+                }
+                RichLessonSectionDraft(type = type, heading = defaultHeading, paragraphs = listOf(""))
+            }
+            draft.copy(richSections = draft.richSections + missing)
+        }
+    }
+
+    fun addRichSection(type: RichSectionType = RichSectionType.DEFINE) {
+        lessonDraft.update { draft ->
+            draft.copy(
+                richSections = draft.richSections + RichLessonSectionDraft(
+                    type = type,
+                    heading = type.label,
+                    paragraphs = listOf("")
+                )
+            )
+        }
+    }
+
+    fun removeRichSection(index: Int) {
+        lessonDraft.update { draft ->
+            if (index !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            next.removeAt(index)
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun updateRichSectionType(index: Int, type: RichSectionType) {
+        lessonDraft.update { draft ->
+            if (index !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            next[index] = next[index].copy(type = type)
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun updateRichSectionHeading(index: Int, heading: String) {
+        lessonDraft.update { draft ->
+            if (index !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            next[index] = next[index].copy(heading = heading)
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun addRichSectionParagraph(sectionIndex: Int) {
+        lessonDraft.update { draft ->
+            if (sectionIndex !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            val sec = next[sectionIndex]
+            next[sectionIndex] = sec.copy(paragraphs = sec.paragraphs + "")
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun updateRichSectionParagraph(sectionIndex: Int, paragraphIndex: Int, text: String) {
+        lessonDraft.update { draft ->
+            if (sectionIndex !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            val sec = next[sectionIndex]
+            if (paragraphIndex !in sec.paragraphs.indices) return@update draft
+            val nextP = sec.paragraphs.toMutableList()
+            nextP[paragraphIndex] = text
+            next[sectionIndex] = sec.copy(paragraphs = nextP)
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun removeRichSectionParagraph(sectionIndex: Int, paragraphIndex: Int) {
+        lessonDraft.update { draft ->
+            if (sectionIndex !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            val sec = next[sectionIndex]
+            if (paragraphIndex !in sec.paragraphs.indices) return@update draft
+            val nextP = sec.paragraphs.toMutableList()
+            nextP.removeAt(paragraphIndex)
+            next[sectionIndex] = sec.copy(paragraphs = nextP.ifEmpty { listOf("") })
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun updateRichSectionExample(sectionIndex: Int, example: String) {
+        lessonDraft.update { draft ->
+            if (sectionIndex !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            next[sectionIndex] = next[sectionIndex].copy(example = example)
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun updateRichSectionQuickCheck(sectionIndex: Int, question: String, answer: String) {
+        lessonDraft.update { draft ->
+            if (sectionIndex !in draft.richSections.indices) return@update draft
+            val next = draft.richSections.toMutableList()
+            next[sectionIndex] = next[sectionIndex].copy(
+                quickCheckQuestion = question,
+                quickCheckAnswer = answer
+            )
+            draft.copy(richSections = next)
+        }
+    }
+
+    fun addLessonMyth() {
+        lessonDraft.update { draft ->
+            draft.copy(myths = draft.myths + MythFactItem(statement = "", isMyth = true, explanation = ""))
+        }
+    }
+
+    fun updateLessonMyth(index: Int, statement: String, isMyth: Boolean, explanation: String) {
+        lessonDraft.update { draft ->
+            if (index !in draft.myths.indices) return@update draft
+            val next = draft.myths.toMutableList()
+            next[index] = MythFactItem(statement = statement, isMyth = isMyth, explanation = explanation)
+            draft.copy(myths = next)
+        }
+    }
+
+    fun removeLessonMyth(index: Int) {
+        lessonDraft.update { draft ->
+            if (index !in draft.myths.indices) return@update draft
+            val next = draft.myths.toMutableList()
+            next.removeAt(index)
+            draft.copy(myths = next)
+        }
+    }
+
+    fun addLessonTrap() {
+        lessonDraft.update { draft ->
+            draft.copy(
+                traps = draft.traps + SituationalTrap(
+                    scenario = "",
+                    temptingChoice = "",
+                    whyWrong = "",
+                    cue = "",
+                    bestResponse = ""
+                )
+            )
+        }
+    }
+
+    fun updateLessonTrap(
+        index: Int,
+        scenario: String,
+        temptingChoice: String,
+        whyWrong: String,
+        cue: String,
+        bestResponse: String
+    ) {
+        lessonDraft.update { draft ->
+            if (index !in draft.traps.indices) return@update draft
+            val next = draft.traps.toMutableList()
+            next[index] = SituationalTrap(
+                scenario = scenario,
+                temptingChoice = temptingChoice,
+                whyWrong = whyWrong,
+                cue = cue,
+                bestResponse = bestResponse
+            )
+            draft.copy(traps = next)
+        }
+    }
+
+    fun removeLessonTrap(index: Int) {
+        lessonDraft.update { draft ->
+            if (index !in draft.traps.indices) return@update draft
+            val next = draft.traps.toMutableList()
+            next.removeAt(index)
+            draft.copy(traps = next)
+        }
+    }
+
+    fun addLessonKeyPoint() {
+        lessonDraft.update { draft ->
+            draft.copy(keyPoints = draft.keyPoints + "")
+        }
+    }
+
+    fun updateLessonKeyPoint(index: Int, text: String) {
+        lessonDraft.update { draft ->
+            if (index !in draft.keyPoints.indices) return@update draft
+            val next = draft.keyPoints.toMutableList()
+            next[index] = text
+            draft.copy(keyPoints = next)
+        }
+    }
+
+    fun removeLessonKeyPoint(index: Int) {
+        lessonDraft.update { draft ->
+            if (index !in draft.keyPoints.indices) return@update draft
+            val next = draft.keyPoints.toMutableList()
+            next.removeAt(index)
+            draft.copy(keyPoints = next)
+        }
+    }
+
     fun saveLessonDraft() {
         val draft = lessonDraft.value
         val cleanTitle = draft.title.trim()
@@ -678,14 +1018,77 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             }
         }
 
+        val targetTopicId = draft.upgradesTopicId.trim().ifBlank { draft.id }
         startNewQuestion(
             presetComponent = draft.component,
             presetDomainId = draft.domainId,
             presetSubjectName = effectiveSubject,
-            presetTopicId = draft.id,
+            presetTopicId = targetTopicId,
             presetTosTopic = effectiveTopicName,
             returnToLessonEditor = true
         )
+    }
+
+    private fun draftToRichContentOrNull(draft: LessonDraftState): RichLessonContent? {
+        val cleanHook = draft.hook.trim()
+        val cleanObjectives = draft.objectives.map { it.trim() }.filter { it.isNotEmpty() }
+        val cleanRichSections = draft.richSections.mapNotNull { sec ->
+            val heading = sec.heading.trim()
+            val paragraphs = sec.paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
+            val example = sec.example.trim()
+            val q = sec.quickCheckQuestion.trim()
+            val a = sec.quickCheckAnswer.trim()
+            val qc = if (q.isNotEmpty() && a.isNotEmpty()) RichQuickCheck(q, a) else null
+            if (heading.isEmpty() && paragraphs.isEmpty() && example.isEmpty() && qc == null) {
+                null
+            } else {
+                RichLessonSection(
+                    type = sec.type,
+                    heading = heading.ifBlank { sec.type.label },
+                    paragraphs = paragraphs,
+                    example = example,
+                    quickCheck = qc
+                )
+            }
+        }
+        val cleanMyths = draft.myths.mapNotNull { m ->
+            val st = m.statement.trim()
+            if (st.isEmpty()) null else m.copy(statement = st, explanation = m.explanation.trim())
+        }
+        val cleanTraps = draft.traps.mapNotNull { t ->
+            val sc = t.scenario.trim()
+            if (sc.isEmpty()) null else SituationalTrap(
+                scenario = sc,
+                temptingChoice = t.temptingChoice.trim(),
+                whyWrong = t.whyWrong.trim(),
+                cue = t.cue.trim(),
+                bestResponse = t.bestResponse.trim()
+            )
+        }
+        val cleanKeyPoints = draft.keyPoints.map { it.trim() }.filter { it.isNotEmpty() }
+        val cleanUpgrades = draft.upgradesTopicId.trim()
+
+        val hasAnyRich = cleanHook.isNotEmpty() ||
+            cleanObjectives.isNotEmpty() ||
+            cleanRichSections.isNotEmpty() ||
+            cleanMyths.isNotEmpty() ||
+            cleanTraps.isNotEmpty() ||
+            cleanKeyPoints.isNotEmpty() ||
+            cleanUpgrades.isNotEmpty()
+
+        return if (hasAnyRich) {
+            RichLessonContent(
+                objectives = cleanObjectives,
+                hook = cleanHook,
+                sections = cleanRichSections,
+                myths = cleanMyths,
+                traps = cleanTraps,
+                keyPoints = cleanKeyPoints,
+                upgradesTopicId = cleanUpgrades
+            )
+        } else {
+            null
+        }
     }
 
     private fun buildLessonEntityFromDraft(
@@ -702,9 +1105,11 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             if (term.isEmpty() || def.isEmpty()) null else KeyTerm(term, def)
         }
         val cleanTips = draft.boardTips.map { it.trim() }.filter { it.isNotEmpty() }
+        val rich = draftToRichContentOrNull(draft)
         val cleanSummary = draft.summary.trim().ifBlank {
             draft.overview.trim().ifBlank {
-                cleanSections.firstOrNull()?.bulletPoints?.firstOrNull().orEmpty().ifBlank { cleanTitle }
+                rich?.hook?.takeIf { it.isNotBlank() }
+                    ?: cleanSections.firstOrNull()?.bulletPoints?.firstOrNull().orEmpty().ifBlank { cleanTitle }
             }
         }
         val cleanOverview = draft.overview.trim().ifBlank { cleanSummary }
@@ -727,7 +1132,8 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             keyTermsJson = SaliganContentImporter.serializeKeyTerms(cleanTerms),
             boardTipsJson = SaliganContentImporter.serializeStringList(cleanTips),
             estimatedMinutes = draft.estimatedMinutes.coerceIn(3, 90),
-            importedAt = System.currentTimeMillis()
+            importedAt = System.currentTimeMillis(),
+            richContentJson = CustomContentCodec.serializeRichContent(rich)
         )
     }
 
@@ -763,18 +1169,25 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             correctIndex = mappedCorrect,
             rationale = formattedRationale,
             difficulty = draft.difficulty,
-            referenceHint = draft.referenceHint
+            referenceHint = draft.referenceHint,
+            competencyCode = CustomContentCodec.normalizeCompetencyCode(draft.competencyCode),
+            cognitiveLevel = draft.cognitiveLevel,
+            reviewStatus = draft.reviewStatus
         )
 
         val otherParsed = existingQuestions
             .filter { it.id != draft.editingId }
-            .map { it.toParsedQuestion() }
+            .map { CustomContentCodec.toParsedQuestion(it, SaliganContentImporter.deserializeStringList(it.choicesJson)) }
 
         val allWarnings = ItemQualityChecker.check(
             lessons = emptyList(),
             questions = otherParsed + draftParsed
         )
-        return allWarnings.filter { it.label == draftId || it.label.startsWith("Answer key") }
+        return allWarnings.filter {
+            it.label == draftId ||
+                it.label.startsWith("Answer key") ||
+                it.label == "Cognitive balance"
+        }
     }
 
     private fun computeLessonWarnings(
@@ -792,6 +1205,7 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         }
         val tipsForCheck = draft.boardTips.filter { it.isNotBlank() }
 
+        val richForCheck = draftToRichContentOrNull(draft) ?: RichLessonContent()
         val parsedLesson = ParsedImportedLesson(
             id = draft.id,
             domainId = draft.domainId,
@@ -805,11 +1219,14 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             sections = sectionsForCheck,
             keyTerms = termsForCheck,
             boardTips = tipsForCheck,
-            estimatedMinutes = draft.estimatedMinutes
+            estimatedMinutes = draft.estimatedMinutes,
+            richContent = richForCheck
         )
 
         val customById = customQuestions.associateBy { it.id }
-        val customParsed = customQuestions.map { it.toParsedQuestion() }
+        val customParsed = customQuestions.map {
+            CustomContentCodec.toParsedQuestion(it, SaliganContentImporter.deserializeStringList(it.choicesJson))
+        }
         val catalogParsed = SaliganContentCatalog.allQuestions
             .filter { it.id !in customById }
             .map { q ->
@@ -825,13 +1242,18 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
                     correctIndex = q.correctIndex,
                     rationale = q.rationale,
                     difficulty = q.difficulty,
-                    referenceHint = q.referenceHint
+                    referenceHint = q.referenceHint,
+                    competencyCode = q.competencyCode,
+                    cognitiveLevel = q.cognitiveLevel,
+                    reviewStatus = q.reviewStatus
                 )
             }
 
         val allQsForCheck = customParsed + catalogParsed
+        val upId = draft.upgradesTopicId.trim()
         val linkedCount = allQsForCheck.count { q ->
             q.topicId == parsedLesson.id ||
+                (upId.isNotEmpty() && q.topicId == upId) ||
                 (draft.title.isNotBlank() && q.tosTopic.equals(draft.title.trim(), ignoreCase = true))
         }
         val warnings = ItemQualityChecker.check(
@@ -840,25 +1262,6 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         ).filter { it.label == effectiveLabel }
 
         return warnings to linkedCount
-    }
-
-    private fun ImportedQuestionEntity.toParsedQuestion(): ParsedImportedQuestion {
-        val parsedChoices = SaliganContentImporter.deserializeStringList(choicesJson)
-        return ParsedImportedQuestion(
-            id = id,
-            domainId = domainId,
-            topicId = topicId,
-            componentName = componentName,
-            subjectName = subjectName,
-            tosTopic = tosTopic,
-            stem = stem,
-            choices = parsedChoices,
-            correctIndex = correctIndex,
-            rationale = rationale,
-            difficulty = runCatching { QuestionDifficulty.valueOf(difficulty) }
-                .getOrDefault(QuestionDifficulty.INTERMEDIATE),
-            referenceHint = referenceHint
-        )
     }
 
     private fun inferComponentFromName(name: String): BleptComponent {

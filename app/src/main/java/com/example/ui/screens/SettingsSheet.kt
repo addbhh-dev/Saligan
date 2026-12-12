@@ -78,6 +78,7 @@ import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.domainAccentPalette
 import com.example.ui.components.formatTimeOfDay
+import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
 import com.example.ui.viewmodel.SettingsSection
 import com.example.ui.viewmodel.SettingsUiState
@@ -507,7 +508,12 @@ fun SettingsBottomSheet(
                 expanded = SettingsSection.APPEARANCE in state.expandedSections,
                 onToggle = { viewModel.toggleSection(SettingsSection.APPEARANCE) }
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Theme",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     ThemePreference.entries.forEach { pref ->
                         Row(
                             modifier = Modifier
@@ -524,6 +530,30 @@ fun SettingsBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(text = pref.label, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Text(
+                        text = "Font Size",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    TextSizePreference.entries.forEach { sizePref ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable { viewModel.setTextSizePreference(sizePref) }
+                                .testTag("text_size_option_${sizePref.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = state.textSizePreference == sizePref,
+                                onClick = { viewModel.setTextSizePreference(sizePref) }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = sizePref.label, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

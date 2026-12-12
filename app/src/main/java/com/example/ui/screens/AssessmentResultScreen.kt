@@ -26,16 +26,19 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -55,7 +58,12 @@ import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.QuestionStatEntity
 import com.example.data.repository.ExamAttemptSummary
 import com.example.data.repository.RecordedAnswerDetail
+import com.example.domain.model.AssessmentMode
+import com.example.domain.model.BleptComponent
+import com.example.domain.model.MockWeightedSummary
 import com.example.ui.components.SaliganPillBadge
+import com.example.ui.components.componentAccentPalette
+import com.example.ui.components.componentHeaderIcon
 import com.example.ui.components.correctGreenColor
 import com.example.ui.components.domainAccentPalette
 import com.example.ui.components.formatDurationTimer
@@ -74,7 +82,8 @@ fun AssessmentResultScreen(
     attempt: ExamAttemptSummary?,
     questionStats: Map<String, QuestionStatEntity>,
     onToggleBookmark: (questionId: String, domainId: String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    weightedSummary: MockWeightedSummary? = null
 ) {
     BackHandler(onBack = onBack)
 
@@ -180,10 +189,29 @@ fun AssessmentResultScreen(
                     }
                 }
 
+                if (attempt.mode == AssessmentMode.MOCK_EXAM && weightedSummary != null) {
+                    item {
+                        MockWeightedSummaryCard(summary = weightedSummary)
+                    }
+                }
+
                 if (attempt.domainBreakdowns.isNotEmpty()) {
                     item {
+                        val topicCountsByDomain = remember(attempt.answerDetails) {
+                            val grouped = linkedMapOf<String, LinkedHashMap<String, Pair<Int, Int>>>()
+                            attempt.answerDetails.forEach { d ->
+                                val q = SaliganContentCatalog.findQuestion(d.questionId)
+                                if (q != null) {
+                                    val resolvedDomainId = SaliganContentCatalog.resolveDomainId(q.domainId, q.topicId)
+                                    val domainTopics = grouped.getOrPut(resolvedDomainId) { linkedMapOf() }
+                                    val prev = domainTopics[q.topicId] ?: (0 to 0)
+                                    domainTopics[q.topicId] = (prev.first + if (d.isCorrect) 1 else 0) to (prev.second + 1)
+                                }
+                            }
+                            grouped
+                        }
                         Text(
-                            text = "Domain Breakdown",
+                            text = "TOS Breakdown (Components → Domains → Topics)",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -195,51 +223,118 @@ fun AssessmentResultScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                attempt.domainBreakdowns.forEach { b ->
-                                    val domain = SaliganContentCatalog.findDomain(b.domainId)
-                                    val palette = domainAccentPalette(b.domainId)
-                                    val isLow = b.accuracyPercent < 75
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
+                                val groupedByComp = attempt.domainBreakdowns.groupBy { b ->
+                                    SaliganContentCatalog.findDomain(SaliganContentCatalog.resolveDomainId(b.domainId))?.component
+                                        ?: BleptComponent.SOCIAL_STUDIES
+                                }
+                                BleptComponent.entries.forEach { comp ->
+                                    val compRows = groupedByComp[comp].orEmpty()
+                                    if (compRows.isNotEmpty()) {
+                                        val compPalette = componentAccentPalette(comp)
+                                        val compCorrect = compRows.sumOf { it.correct }
+                                        val compTotal = compRows.sumOf { it.total }
+                                        val compPct = if (compTotal == 0) 0 else (compCorrect * 100) / compTotal
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                             Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                SaliganPillBadge(
-                                                    text = domain?.code ?: b.domainId,
-                                                    containerColor = palette.chipContainer,
-                                                    contentColor = palette.chipText,
-                                                    monospace = true
-                                                )
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = componentHeaderIcon(comp),
+                                                        contentDescription = null,
+                                                        tint = compPalette.icon,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = "${comp.title} (${comp.examSharePercent}%)",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = compPalette.chipText
+                                                    )
+                                                }
                                                 Text(
-                                                    text = domain?.shortTitle ?: b.domainId,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    text = "$compCorrect/$compTotal ($compPct%)",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                                    color = compPalette.chipText
                                                 )
                                             }
-                                            Text(
-                                                text = "${b.correct}/${b.total} (${b.accuracyPercent}%)",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
-                                                color = if (isLow) MaterialTheme.colorScheme.error else palette.chipText
-                                            )
+                                            compRows.forEach { b ->
+                                                val resolvedId = SaliganContentCatalog.resolveDomainId(b.domainId)
+                                                val domain = SaliganContentCatalog.findDomain(resolvedId)
+                                                val palette = domainAccentPalette(resolvedId)
+                                                val isLow = b.accuracyPercent < 75
+                                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Row(
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            SaliganPillBadge(
+                                                                text = domain?.code ?: b.domainId,
+                                                                containerColor = palette.chipContainer,
+                                                                contentColor = palette.chipText,
+                                                                monospace = true
+                                                            )
+                                                            Text(
+                                                                text = domain?.shortTitle ?: b.domainId,
+                                                                style = MaterialTheme.typography.bodyMedium,
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                        }
+                                                        Text(
+                                                            text = "${b.correct}/${b.total} (${b.accuracyPercent}%)",
+                                                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                                            color = if (isLow) MaterialTheme.colorScheme.error else palette.chipText
+                                                        )
+                                                    }
+                                                    LinearProgressIndicator(
+                                                        progress = { b.accuracyPercent / 100f },
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(6.dp)
+                                                            .clip(RoundedCornerShape(50)),
+                                                        color = if (isLow) MaterialTheme.colorScheme.error else palette.progress,
+                                                        trackColor = palette.track,
+                                                        strokeCap = StrokeCap.Round
+                                                    )
+                                                    val topicRows = topicCountsByDomain[resolvedId].orEmpty()
+                                                    topicRows.forEach { (topicId, counts) ->
+                                                        val topicTitle = SaliganContentCatalog.findTopic(topicId)?.title ?: topicId
+                                                        val tPct = if (counts.second == 0) 0 else (counts.first * 100) / counts.second
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(start = 12.dp, top = 2.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween
+                                                        ) {
+                                                            Text(
+                                                                text = "• $topicTitle",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            Text(
+                                                                text = "${counts.first}/${counts.second} ($tPct%)",
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFamily),
+                                                                color = if (tPct < 75) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                         }
-                                        LinearProgressIndicator(
-                                            progress = { b.accuracyPercent / 100f },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(6.dp)
-                                                .clip(RoundedCornerShape(50)),
-                                            color = palette.progress,
-                                            trackColor = palette.track,
-                                            strokeCap = StrokeCap.Round
-                                        )
                                     }
                                 }
                             }
@@ -397,6 +492,153 @@ private fun ResultAnswerReviewCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun MockWeightedSummaryCard(summary: MockWeightedSummary) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (summary.hasWarning) MaterialTheme.colorScheme.error.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("mock_weighted_summary_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Component Ratings & Weighted Average",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "PRC formula: 20% Gen Ed + 40% Prof Ed + 40% Specialization",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SaliganPillBadge(
+                    text = "${summary.weightedAveragePercent}%",
+                    containerColor = if (summary.isBelowPassing) {
+                        MaterialTheme.colorScheme.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
+                    contentColor = if (summary.isBelowPassing) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    monospace = true
+                )
+            }
+
+            summary.componentRatings.forEach { rating ->
+                val palette = componentAccentPalette(rating.component)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = componentHeaderIcon(rating.component),
+                                contentDescription = null,
+                                tint = palette.icon,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "${rating.component.shortTitle} (${rating.component.examSharePercent}%)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = if (rating.total > 0) {
+                                "${rating.correct}/${rating.total} (${rating.accuracyPercent}%)"
+                            } else {
+                                "Not in set"
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFamily),
+                            color = if (rating.isBelowFloor) MaterialTheme.colorScheme.error else palette.chipText
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { if (rating.total > 0) rating.accuracyPercent / 100f else 0f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = if (rating.isBelowFloor) MaterialTheme.colorScheme.error else palette.progress,
+                        trackColor = palette.track,
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+            }
+
+            if (summary.hasWarning) {
+                val belowFloorNames = summary.componentRatings
+                    .filter { it.isBelowFloor }
+                    .joinToString(", ") { it.component.shortTitle }
+                val warningReasons = buildList {
+                    if (summary.isBelowPassing) {
+                        add("Weighted general average (${summary.weightedAveragePercent}%) is below the 75% passing mark.")
+                    }
+                    if (summary.hasComponentBelow50) {
+                        add("Below 50% PRC component floor in: $belowFloorNames.")
+                    }
+                }
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mock_weighted_warning_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = "PRC rating warning",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "PRC Rating Warning",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            warningReasons.forEach { reason ->
+                                Text(
+                                    text = reason,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

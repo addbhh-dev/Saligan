@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import com.example.data.repository.ExamAttemptSummary
+import com.example.domain.model.BleptComponent
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.componentHeaderIcon
@@ -227,8 +228,35 @@ fun CoverageStatsScreen(
                     )
                 }
 
-                items(state.domainReadinessList, key = { it.domain.id }) { item ->
-                    CoverageDomainRow(item = item, onClick = onOpenSyllabus)
+                BleptComponent.entries.forEach { component ->
+                    val compDomains = state.domainReadinessList.filter { it.domain.component == component }
+                    if (compDomains.isNotEmpty()) {
+                        item(key = "header_${component.name}") {
+                            val compPalette = componentAccentPalette(component)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = componentHeaderIcon(component),
+                                    contentDescription = null,
+                                    tint = compPalette.chipText,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "${component.title} (${component.examSharePercent}% BLEPT)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = compPalette.chipText
+                                )
+                            }
+                        }
+                        items(compDomains, key = { it.domain.id }) { item ->
+                            CoverageDomainRow(item = item, onClick = onOpenSyllabus)
+                        }
+                    }
                 }
 
                 item {
@@ -363,16 +391,24 @@ private fun CoverageDomainRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "${item.topicsReviewed}/${item.totalTopics} topics reviewed",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "${item.questionsMastered}/${item.totalQuestions} items mastered",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (item.totalTopics == 0 && item.totalQuestions == 0) {
+                    Text(
+                        text = "Content coming soon • 0 topics yet",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "${item.topicsReviewed}/${item.totalTopics} topics reviewed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${item.questionsMastered}/${item.totalQuestions} items mastered",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

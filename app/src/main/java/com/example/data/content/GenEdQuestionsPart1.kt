@@ -8,7 +8,7 @@ object GenEdQuestionsPart1 {
         // Subject 1: Purposive Communication (top_ge_comm_lit) — 15 items
         Question(
             id = "q_ge01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which language register is used in the Preamble of the 1987 Philippine Constitution and national pledges, where wording remains fixed across generations?",
             choices = listOf("Casual register", "Frozen register", "Consultative register", "Intimate register"),
@@ -19,7 +19,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "In Aristotle's rhetorical triangle, a public health doctor citing clinical credentials before explaining vaccine safety appeals primarily to:",
             choices = listOf("Pathos", "Ethos", "Kairos", "Logos"),
@@ -30,7 +30,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "A student misunderstands a teacher's feedback because the rubric uses unfamiliar technical jargon. What type of communication barrier occurred?",
             choices = listOf("Physical noise", "Semantic noise", "Physiological noise", "Mechanical noise"),
@@ -41,7 +41,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which communication model emphasizes that sender and receiver overlap through a shared 'field of experience' and exchange roles continuously?",
             choices = listOf("Shannon-Weaver linear model", "Lasswell's one-way formula", "Schramm's interactive/transactional model", "Aristotle's speaker-centered model"),
@@ -52,7 +52,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which register characterizes a routine consultation between a physician and a patient or a mentor advising an intern?",
             choices = listOf("Intimate", "Consultative", "Frozen", "Oratorical"),
@@ -63,7 +63,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "When evaluating a news article for intercultural bias, noticing that one culture is treated as the default 'normal' standard against which others are judged describes:",
             choices = listOf("Cultural relativism", "Ethnocentrism", "Code-switching", "Pragmatic competence"),
@@ -74,7 +74,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which part of a formal academic research abstract summarizes the methods, sample, and instruments used?",
             choices = listOf("Rationale", "Methodology", "Recommendations", "Literature gap"),
@@ -85,7 +85,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "In Speech Act Theory (Austin & Searle), saying 'Please close the window because it is raining' performs a request. That intended functional force is the:",
             choices = listOf("Locutionary act", "Illocutionary act", "Perlocutionary act", "Phatic act"),
@@ -96,7 +96,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "In Braj Kachru's Three Concentric Circles of English, the Philippines belongs primarily to which circle due to its colonial history and institutional use of English?",
             choices = listOf("Inner Circle", "Outer Circle", "Expanding Circle", "Marginal Circle"),
@@ -107,7 +107,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which cohesive device links sentences cleanly in: 'Field research takes patience. HOWEVER, primary archives reward careful historians'?",
             choices = listOf("Additive conjunction", "Adversative transition", "Temporal marker", "Spatial deixis"),
@@ -118,7 +118,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "A presenter combines spoken explanation with clean data charts and historical photographs. This communication practice is best described as:",
             choices = listOf("Monolingual delivery", "Multimodal communication", "Intrapersonal reflection", "Glossolalia"),
@@ -129,7 +129,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which sentence correctly observes subject-verb agreement?",
             choices = listOf(
@@ -145,7 +145,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "What distinguishes paraphrasing from direct quoting in academic writing?",
             choices = listOf(
@@ -161,7 +161,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "During an interview, nodding attentively, maintaining appropriate eye contact, and leaning slightly forward demonstrate:",
             choices = listOf("Paralanguage", "Kinesics and active listening", "Chronemics", "Proxemics"),
@@ -172,7 +172,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_comm15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_comm_lit",
             stem = "Which sentence avoids a dangling modifier?",
             choices = listOf(
@@ -190,7 +190,7 @@ object GenEdQuestionsPart1 {
         // Subject 2: Malayuning Komunikasyon sa Filipino (top_ge_filipino) — 15 items
         Question(
             id = "q_ge_fil01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Ayon sa Artikulo XIV, Seksyon 6 ng 1987 Konstitusyon ng Pilipinas, ano ang pambansang wika ng bansa?",
             choices = listOf("Tagalog", "Pilipino", "Filipino", "Ingles at Tagalog"),
@@ -201,7 +201,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Sino ang kinikilalang 'Ama ng Balarilang Tagalog' na sumulat ng Balarila ng Wikang Pambansa?",
             choices = listOf("Manuel L. Quezon", "Lope K. Santos", "Jose Villa Panganiban", "Virgilio Almario"),
@@ -212,7 +212,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Sa pangungusap na 'Hindi ako ang kumuha ng aklat,' kung nagbago ang kahulugan dahil sa paghinto pagkatapos ng 'Hindi', anong ponemang suprasegmental ang gumagana?",
             choices = listOf("Diin", "Antala o Hinto", "Tono", "Haba"),
@@ -223,7 +223,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Ang paggamit ng sariling estilo at paraan ng pananalita ng isang brodkaster gaya ni Mike Enriquez o Noli de Castro ay halimbawa ng:",
             choices = listOf("Dayalek", "Sosyolek", "Idyolek", "Pidgin"),
@@ -234,7 +234,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Aling pagbabagong morpoponemiko ang makikita sa salitang 'pambansa' (mula sa pang- + bansa)?",
             choices = listOf("Metatesis", "Asimilasyong ganap", "Asimilasyong parsyal", "Pagkakaltas ng ponema"),
@@ -245,7 +245,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Alin sa mga sumusunod ang pares minimal na nagpapakita ng pagkakaiba ng kahulugan dahil sa isang ponema?",
             choices = listOf("bahay - tahanan", "pala - bala", "mabilis - matulin", "bata - mag-aaral"),
@@ -256,7 +256,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Anong tungkulin ng wika ayon kay M.A.K. Halliday ang ginagamit sa pagtatanong at paghahanap ng impormasyon sa pananaliksik?",
             choices = listOf("Instrumental", "Heuristiko", "Regulatori", "Interaksyonal"),
@@ -267,7 +267,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Alin ang wastong gamit ng 'nang' sa pangungusap?",
             choices = listOf(
@@ -283,7 +283,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Ano ang pokus ng pandiwa sa pangungusap na: 'Ipinangluto ni Tatay ng sinigang ang bagong palayok'?",
             choices = listOf("Pokus sa Tagaganap", "Pokus sa Layon", "Pokus sa Kagamitan (Instrumental)", "Pokus sa Ganapan"),
@@ -294,7 +294,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Aling batas ang lumikha sa Komisyon sa Wikang Filipino (KWF) noong 1991?",
             choices = listOf("Batas Pambansa Blg. 232", "Republic Act 7104", "Executive Order 134", "Proklamasyon Blg. 1041"),
@@ -305,7 +305,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Sa pagsulat ng talumpati, ano ang tawag sa bahaging nag-iiwan ng hamon, buod, o makapangyarihang kaisipan sa mga tagapakinig?",
             choices = listOf("Panimula", "Katawan", "Katapusan o Wakas", "Balangkas"),
@@ -316,7 +316,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Anong tayutay ang ginamit sa pahayag na: 'Ang puso niya ay bakal sa katigasan'?",
             choices = listOf("Pagtutulad (Simile)", "Pagwawangis (Metaphor)", "Pagsasatao (Personification)", "Pagmamalabis (Hyperbole)"),
@@ -327,7 +327,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Alin sa mga sumusunod ang di-pormal na antas ng wika na karaniwang ginagamit sa kalye o kabataan?",
             choices = listOf("Pampanitikan", "Balbal", "Pambansa", "Teknikal"),
@@ -338,7 +338,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Kung si Pangulong Manuel L. Quezon ang nagproklama sa Tagalog bilang batayan ng Wikang Pambansa noong 1937, anong kautusan ang nilagdaan niya?",
             choices = listOf("Executive Order No. 134", "Executive Order No. 210", "Batas Komonwelt Blg. 570", "Kautusang Pangkagawaran Blg. 7"),
@@ -349,7 +349,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_fil15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_filipino",
             stem = "Aling pangungusap ang gumagamit ng wastong ayos ng mga salitang 'din' at 'rin'?",
             choices = listOf(
@@ -367,7 +367,7 @@ object GenEdQuestionsPart1 {
         // Subject 3: Philippine & World Literature (top_ge_lit) — 15 items
         Question(
             id = "q_ge02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which landmark 1925 short story by Paz Marquez Benitez is widely recognized as the first modern Filipino short story in English?",
             choices = listOf("Footnote to Youth", "Dead Stars", "How My Brother Leon Brought Home a Wife", "May Day Eve"),
@@ -378,7 +378,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which Filipino National Artist for Literature wrote 'Footnote to Youth' and pioneered comma poetry under the pen name Doveglion?",
             choices = listOf("Nick Joaquin", "Jose Garcia Villa", "N.V.M. Gonzalez", "Bienvenido Santos"),
@@ -389,7 +389,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which UNESCO-proclaimed Masterpiece of Oral Heritage is chanted by Ifugao women during rice harvests and wakes?",
             choices = listOf("Biag ni Lam-ang", "Hudhud", "Hinilawod", "Ibalon"),
@@ -400,7 +400,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "In Manuel Arguilla's 'How My Brother Leon Brought Home a Wife,' why does Baldo take Maria and Leon along the Waig route instead of the Camino Real?",
             choices = listOf(
@@ -416,7 +416,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which five-novel sequence by F. Sionil Jose traces generations of Filipino social inequality from Spanish colonialism to post-war Manila?",
             choices = listOf("The Rosales Saga", "The Bamboo Dancers", "Ginto ang Kayumangging Lupa", "Banaag at Sikat"),
@@ -427,7 +427,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Who is the Ilocano poet credited with compiling 'Biag ni Lam-ang' in written form during the 17th century?",
             choices = listOf("Pedro Bukaneg", "Francisco Balagtas", "Leona Florentino", "Modesto de Castro"),
@@ -438,7 +438,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "In 'Florante at Laura,' why did Francisco Balagtas set the narrative in the fictional kingdom of Albania rather than the Philippines?",
             choices = listOf(
@@ -454,7 +454,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which Japanese poetic form follows a strict 5-7-5 syllable pattern and traditionally includes a seasonal word (kigo)?",
             choices = listOf("Tanka", "Haiku", "Tanaga", "Sonnet"),
@@ -465,7 +465,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "In Homer's 'Odyssey,' what clever alias does Odysseus give the Cyclops Polyphemus so the giant's neighbors will not come to his aid?",
             choices = listOf("Achilles", "Nobody", "Telemachus", "Poseidon"),
@@ -476,7 +476,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which Nigerian author wrote 'Things Fall Apart' (1958) to portray Igbo society and the disruptive impact of European colonialism from an African perspective?",
             choices = listOf("Wole Soyinka", "Chinua Achebe", "Ngugi wa Thiong'o", "Nadine Gordimer"),
@@ -487,7 +487,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which Filipino poet and dramatist wrote the poignant short story 'Scent of Apples' depicting the loneliness of pre-war Filipino immigrants in America?",
             choices = listOf("Carlos Bulosan", "Bienvenido Santos", "Alejandro Roces", "Kerima Polotan Tuvera"),
@@ -498,7 +498,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which literary criticism lens examines class struggle, economic power, and exploitation within a text?",
             choices = listOf("Formalism", "Marxist criticism", "Reader-response criticism", "Mythological criticism"),
@@ -509,7 +509,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Who authored 'The Woman Who Had Two Navels' and 'A Portrait of the Artist as Filipino'?",
             choices = listOf("Edith Tiempo", "Nick Joaquin", "Amador Daguio", "Estrella Alfon"),
@@ -520,7 +520,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "In Shakespeare's 'Macbeth,' the witches' prophecies and Lady Macbeth's ambition drive Macbeth toward moral ruin. In classical tragedy, Macbeth's fatal flaw (excessive ambition) is called:",
             choices = listOf("Catharsis", "Hamartia", "Anagnorisis", "Deus ex machina"),
@@ -531,7 +531,7 @@ object GenEdQuestionsPart1 {
         ),
         Question(
             id = "q_ge_lit15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_a",
             topicId = "top_ge_lit",
             stem = "Which 19th-century Ilocana poet is celebrated as the 'Mother of Philippine Women's Literature'?",
             choices = listOf("Magdalena Jalandoni", "Leona Florentino", "Gregoria de Jesus", "Gliceria Marella"),

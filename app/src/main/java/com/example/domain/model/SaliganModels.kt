@@ -16,6 +16,38 @@ enum class QuestionDifficulty(val label: String) {
     BOARD_CHALLENGE("Board-Level")
 }
 
+enum class CognitiveLevel(val label: String) {
+    UNTAGGED("Untagged"),
+    REMEMBER("Remember"),
+    UNDERSTAND("Understand"),
+    APPLY("Apply"),
+    ANALYZE("Analyze"),
+    EVALUATE("Evaluate");
+
+    val isApplyOrHigher: Boolean
+        get() = this == APPLY || this == ANALYZE || this == EVALUATE
+
+    companion object {
+        fun fromRaw(raw: String?): CognitiveLevel {
+            val norm = raw?.trim()?.uppercase().orEmpty()
+            return entries.firstOrNull { it.name == norm } ?: UNTAGGED
+        }
+    }
+}
+
+enum class ReviewStatus(val label: String) {
+    PENDING("Pending"),
+    APPROVED("Approved"),
+    REJECTED("Rejected");
+
+    companion object {
+        fun fromRaw(raw: String?): ReviewStatus {
+            val norm = raw?.trim()?.uppercase().orEmpty()
+            return entries.firstOrNull { it.name == norm } ?: APPROVED
+        }
+    }
+}
+
 enum class SourceCategory(val label: String) {
     CONSTITUTION_LAW("Constitution & Laws"),
     PRIMARY_DOCUMENT("Primary Document"),
@@ -71,6 +103,75 @@ data class KeyTerm(
     val definition: String
 )
 
+enum class RichSectionType(val label: String) {
+    DEFINE("Define"),
+    EXPLAIN("Explain"),
+    DISCUSS("Discuss"),
+    SYNTHESIZE("Synthesize");
+
+    companion object {
+        fun fromRaw(raw: String?): RichSectionType? {
+            val normalized = raw?.trim()?.uppercase().orEmpty()
+            return entries.firstOrNull { it.name == normalized || it.label.uppercase() == normalized }
+        }
+    }
+}
+
+data class RichQuickCheck(
+    val question: String,
+    val answer: String
+)
+
+data class RichLessonSection(
+    val type: RichSectionType,
+    val heading: String,
+    val paragraphs: List<String>,
+    val example: String = "",
+    val quickCheck: RichQuickCheck? = null
+)
+
+data class MythFactItem(
+    val statement: String,
+    val isMyth: Boolean,
+    val explanation: String
+)
+
+data class SituationalTrap(
+    val scenario: String,
+    val temptingChoice: String,
+    val whyWrong: String,
+    val cue: String,
+    val bestResponse: String
+)
+
+data class RichLessonContent(
+    val objectives: List<String> = emptyList(),
+    val hook: String = "",
+    val sections: List<RichLessonSection> = emptyList(),
+    val myths: List<MythFactItem> = emptyList(),
+    val traps: List<SituationalTrap> = emptyList(),
+    val keyPoints: List<String> = emptyList(),
+    val upgradesTopicId: String = ""
+)
+
+data class ComponentMockRating(
+    val component: BleptComponent,
+    val correct: Int,
+    val total: Int,
+    val accuracyPercent: Int,
+    val isBelowFloor: Boolean
+)
+
+data class MockWeightedSummary(
+    val componentRatings: List<ComponentMockRating>,
+    val weightedAveragePercent: Int,
+    val hasComponentBelow50: Boolean,
+    val isBelowPassing: Boolean
+) {
+    val hasWarning: Boolean
+        get() = hasComponentBelow50 || isBelowPassing
+}
+
 data class SyllabusTopic(
     val id: String,
     val domainId: String,
@@ -80,7 +181,10 @@ data class SyllabusTopic(
     val estimatedMinutes: Int,
     val studyNotes: StudyNoteContent,
     val keyTerms: List<KeyTerm>,
-    val boardTips: List<String>
+    val boardTips: List<String>,
+    val richContent: RichLessonContent? = null,
+    val isSupplementary: Boolean = false,
+    val isComingSoon: Boolean = false
 )
 
 data class SyllabusDomain(
@@ -91,7 +195,8 @@ data class SyllabusDomain(
     val tosWeightPercent: Int,
     val description: String,
     val topics: List<SyllabusTopic>,
-    val component: BleptComponent = BleptComponent.SOCIAL_STUDIES
+    val component: BleptComponent = BleptComponent.SOCIAL_STUDIES,
+    val mockItemCount: Int = 0
 )
 
 data class Question(
@@ -103,7 +208,10 @@ data class Question(
     val correctIndex: Int,
     val rationale: String,
     val difficulty: QuestionDifficulty,
-    val referenceHint: String
+    val referenceHint: String,
+    val competencyCode: String = "",
+    val cognitiveLevel: CognitiveLevel = CognitiveLevel.UNTAGGED,
+    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED
 )
 
 data class CuratedSource(

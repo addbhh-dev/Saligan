@@ -9,6 +9,7 @@ import com.example.domain.ExamCountdown
 import com.example.domain.importer.BackupValidationResult
 import com.example.domain.importer.SaliganContentImporter
 import com.example.notifications.InactivityReminderScheduler
+import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +36,7 @@ data class DetectedContentPayload(
 
 data class SettingsUiState(
     val themePreference: ThemePreference = ThemePreference.DARK,
+    val textSizePreference: TextSizePreference = TextSizePreference.MEDIUM,
     val expandedSections: Set<SettingsSection> = setOf(SettingsSection.TABLE_OF_SPECIFICATIONS),
     val reminderEnabled: Boolean = false,
     val reminderAwayDays: Int = 3,
@@ -63,6 +65,8 @@ class SettingsViewModel(private val repository: SaliganRepository) : ViewModel()
     ) { entity, storage, message, detectedContent, stagedBackup ->
         val theme = runCatching { ThemePreference.valueOf(entity.themePreference) }
             .getOrDefault(ThemePreference.DARK)
+        val textSize = runCatching { TextSizePreference.valueOf(entity.textSizePreference) }
+            .getOrDefault(TextSizePreference.MEDIUM)
         val frequency = runCatching { ReminderFrequency.valueOf(entity.reminderFrequency) }
             .getOrDefault(ReminderFrequency.ONCE)
         val expanded = entity.expandedSettingsSections
@@ -72,6 +76,7 @@ class SettingsViewModel(private val repository: SaliganRepository) : ViewModel()
 
         SettingsUiState(
             themePreference = theme,
+            textSizePreference = textSize,
             expandedSections = expanded,
             reminderEnabled = entity.reminderEnabled,
             reminderAwayDays = entity.reminderAwayDays,
@@ -115,6 +120,12 @@ class SettingsViewModel(private val repository: SaliganRepository) : ViewModel()
     fun setThemePreference(preference: ThemePreference) {
         viewModelScope.launch {
             repository.updateThemePreference(preference)
+        }
+    }
+
+    fun setTextSizePreference(preference: TextSizePreference) {
+        viewModelScope.launch {
+            repository.updateTextSizePreference(preference)
         }
     }
 

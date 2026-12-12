@@ -8,7 +8,7 @@ object ProfEdQuestionsData {
         // Area 1: Child & Adolescent Learners & Learning Principles (top_pe_learning) — 10 items
         Question(
             id = "q_pe01",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "Teacher Marco provides guided sentence frames to students who cannot yet write a historical thesis independently, then gradually removes the prompts as they improve. Which Vygotskian concept is applied?",
             choices = listOf(
@@ -24,7 +24,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "A 9-year-old student recognizes that pouring water from a short wide glass into a tall thin glass does not change the volume of water. Which Piagetian milestone has the child mastered?",
             choices = listOf("Object permanence", "Conservation", "Egocentrism", "Hypothetical-deductive reasoning"),
@@ -35,7 +35,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "In Erik Erikson's psychosocial stages, high school learners actively exploring career paths, peer belonging, and personal beliefs navigate which crisis?",
             choices = listOf("Trust vs. Mistrust", "Industry vs. Inferiority", "Identity vs. Role Confusion", "Generativity vs. Stagnation"),
@@ -46,7 +46,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "Under Urie Bronfenbrenner's Ecological Systems Theory, active collaboration between a student's parents and homeroom adviser belongs to which system?",
             choices = listOf("Microsystem", "Mesosystem", "Exosystem", "Chronosystem"),
@@ -57,7 +57,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "Which motor development principle explains why an infant controls head and torso posture before gaining fine finger pincer control?",
             choices = listOf(
@@ -73,7 +73,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "In B.F. Skinner's operant conditioning, a teacher removes an extra weekend worksheet when the whole class completes their group project on time. This is an example of:",
             choices = listOf("Positive punishment", "Negative reinforcement", "Negative punishment", "Positive reinforcement"),
@@ -84,7 +84,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "In Jean Piaget's theory, when a learner modifies an existing mental schema because new historical evidence contradicts it, what process occurs?",
             choices = listOf("Assimilation", "Accommodation", "Conditioning", "Imprinting"),
@@ -95,7 +95,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "When designing Grade 9 Araling Panlipunan tasks for students with ADHD, which classroom accommodation is most supportive?",
             choices = listOf(
@@ -111,7 +111,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "According to Kohlberg, an adolescent who obeys school rules primarily to earn approval from teachers and fit in with peers reasons at the:",
             choices = listOf("Pre-conventional level", "Conventional level", "Post-conventional level", "Sensorimotor stage"),
@@ -122,7 +122,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_lrn10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_learning",
             stem = "Which law institutionalizes inclusive education services and Child Find systems for learners with disabilities in the Philippines?",
             choices = listOf("RA 11650", "RA 1425", "RA 6713", "RA 3019"),
@@ -135,7 +135,7 @@ object ProfEdQuestionsData {
         // Area 2: The Teaching Profession & Legal Bases (top_pe_profession) — 10 items
         Question(
             id = "q_pe03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Which Republic Act is known as the Philippine Teachers Professionalization Act of 1994, mandating the Licensure Examination for Teachers?",
             choices = listOf("RA 4670", "RA 7836", "RA 9155", "RA 10533"),
@@ -146,7 +146,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Under RA 4670 (Magna Carta for Public School Teachers), what is the maximum number of hours of actual classroom teaching a public school teacher may be required to render daily?",
             choices = listOf("4 hours", "6 hours", "8 hours", "10 hours"),
@@ -157,7 +157,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Under the Code of Ethics for Professional Teachers, how should a teacher handle confidential personal struggles shared by a struggling student?",
             choices = listOf(
@@ -173,7 +173,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Which law amended RA 7836 to update BLEPT eligibility and allow special temporary permits in shortage areas?",
             choices = listOf("RA 9293", "RA 7610", "RA 9165", "RA 10912"),
@@ -184,7 +184,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "In the Philippine Professional Standards for Teachers (PPST, DepEd Order 42, s. 2017), how many domains define quality teaching?",
             choices = listOf("5 domains", "7 domains", "9 domains", "12 domains"),
@@ -195,7 +195,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Which statute mandates Continuing Professional Development (CPD) units for the renewal of professional licenses, including Licensed Professional Teachers?",
             choices = listOf("RA 10912", "RA 8980", "RA 7722", "RA 10627"),
@@ -206,7 +206,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Which act mandates Philippine public and private schools to adopt anti-bullying policies protecting learners from physical, verbal, and cyberbullying?",
             choices = listOf("RA 10627", "RA 7877", "RA 6655", "RA 8525"),
@@ -217,7 +217,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "What legal principle places teachers and school heads in the position of responsible parents while learners are under their supervision and instruction?",
             choices = listOf("In loco parentis", "Caveat emptor", "Res ipsa loquitur", "Stare decisis"),
@@ -228,7 +228,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Article XIV, Section 5(5) of the 1987 Constitution directs the State to assign the highest budgetary priority to:",
             choices = listOf("Defense", "Education", "Tourism", "Foreign debt service"),
@@ -239,7 +239,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_pro10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_a",
             topicId = "top_pe_profession",
             stem = "Under RA 9155 (Governance of Basic Education Act of 2001), which level serves as the heart of the formal education system empowered via School-Based Management?",
             choices = listOf("The individual school", "The Senate education committee", "Regional offices only", "Barangay councils"),
@@ -252,7 +252,7 @@ object ProfEdQuestionsData {
         // Area 3: Facilitating Learner-Centered Teaching (top_pe_facilitating) — 10 items
         Question(
             id = "q_pe_fac01",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "In Howard Gardner's Multiple Intelligences, learners who excel at analyzing primary maps, architectural layouts, and visual charts exhibit strength in:",
             choices = listOf("Bodily-kinesthetic intelligence", "Spatial intelligence", "Intrapersonal intelligence", "Musical intelligence"),
@@ -263,7 +263,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "Teacher Elena quietly moves beside two whispering students while continuing her explanation of the 1896 Revolution without halting the lesson. Which Kounin management skill is shown?",
             choices = listOf("Overlapping and proximity control", "Dangling", "Flip-flopping", "Overdwelling"),
@@ -274,7 +274,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "Which questioning technique encourages deeper student critical thinking immediately after asking an open-ended question?",
             choices = listOf(
@@ -290,7 +290,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "In Carol Ann Tomlinson's differentiated instruction framework, letting students demonstrate mastery of the Silk Road via an essay, infographic, or podcast differentiates the:",
             choices = listOf("Content", "Process", "Product", "Learning environment"),
@@ -301,7 +301,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "Which cooperative learning structure assigns each group member to become an 'expert' on one subtopic, teach it in expert groups, and then teach it back to their home team?",
             choices = listOf("Jigsaw", "Round-robin lecture", "Silent reading", "Whole-class dictation"),
@@ -312,7 +312,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "According to David Ausubel, presenting a broad conceptual overview ('advance organizer') before introducing detailed historical treaties helps students primarily by:",
             choices = listOf(
@@ -328,7 +328,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "In Albert Bandura's observational learning, which four sequential processes must occur for a learner to imitate a teacher's historical source-analysis method?",
             choices = listOf(
@@ -344,7 +344,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "Which motivational orientation drives a student who studies Philippine geography purely out of curiosity and satisfaction in understanding maps?",
             choices = listOf("Extrinsic motivation", "Intrinsic motivation", "Avoidance motivation", "Negative transfer"),
@@ -355,7 +355,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "In Robert Gagne's Nine Events of Instruction, showing a puzzling historical political cartoon at the start of class fulfills which first event?",
             choices = listOf("Gaining attention", "Assessing performance", "Providing learning guidance", "Enhancing retention"),
@@ -366,7 +366,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_fac10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_c",
             topicId = "top_pe_facilitating",
             stem = "What distinguishes problem-based learning (PBL) from traditional lecture-then-worksheet teaching?",
             choices = listOf(
@@ -384,7 +384,7 @@ object ProfEdQuestionsData {
         // Area 4: Curriculum Development & Instructional Design (top_pe_curriculum) — 10 items
         Question(
             id = "q_pe_cur01",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "In Understanding by Design (UbD) by Grant Wiggins and Jay McTighe, what is the FIRST stage of curriculum planning?",
             choices = listOf(
@@ -400,7 +400,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "How does Hilda Taba's curriculum model differ from Ralph Tyler's rationale?",
             choices = listOf(
@@ -416,7 +416,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "Which type of curriculum refers to the unwritten norms, routines, and attitudes students absorb from school climate and teacher behavior?",
             choices = listOf("Recommended curriculum", "Written curriculum", "Hidden curriculum", "Taught curriculum"),
@@ -427,7 +427,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "Which Philippine law enacted the K to 12 Enhanced Basic Education Program adding Kindergarten and Grades 11–12 Senior High School?",
             choices = listOf("RA 10157", "RA 10533", "RA 9155", "RA 7796"),
@@ -438,7 +438,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "In DepEd's curriculum vocabulary, 'localization' means:",
             choices = listOf(
@@ -454,7 +454,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "In Bloom's Revised Taxonomy (Anderson & Krathwohl), which cognitive process represents the highest level?",
             choices = listOf("Analyzing", "Evaluating", "Creating", "Applying"),
@@ -465,7 +465,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "When curriculum planners ensure that a Grade 7 Social Studies unit prepares students smoothly for Grade 8 without gaps or needless repetition, they strengthen:",
             choices = listOf("Vertical articulation (continuity)", "Horizontal isolation", "Extracurricular drift", "Null curriculum"),
@@ -476,7 +476,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "Which domain of learning objectives (Krathwohl & Bloom) focuses on attitudes, civic appreciation, valuing, and moral commitment?",
             choices = listOf("Cognitive domain", "Affective domain", "Psychomotor domain", "Perceptual-motor domain"),
@@ -487,7 +487,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "In John Biggs's 'Constructive Alignment,' a lesson plan is aligned when:",
             choices = listOf(
@@ -503,7 +503,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_cur10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_curriculum",
             stem = "Which curriculum reform implemented by DepEd decongested learning competencies to focus on foundational literacy, numeracy, and 21st-century skills?",
             choices = listOf("MATATAG Curriculum", "NSEC 1989", "PROCEED 1983", "Bilingual Policy 1974"),
@@ -516,7 +516,7 @@ object ProfEdQuestionsData {
         // Area 5: Assessment of Learning (top_pe_assessment) — 10 items
         Question(
             id = "q_pe02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "Why should a teacher prepare a Table of Specifications (TOS) before writing a quarterly examination?",
             choices = listOf(
@@ -532,7 +532,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "An ungraded exit ticket used mid-unit to spot misconceptions and adjust next-day reteaching exemplifies:",
             choices = listOf("Assessment OF learning", "Assessment FOR learning (Formative)", "Normative ranking", "High-stakes summative grading"),
@@ -543,7 +543,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "A student reflects on their own practice quiz errors using a checklist to plan what to study next. This is:",
             choices = listOf("Assessment AS learning", "Summative ranking", "Diagnostic placement", "Placement testing"),
@@ -554,7 +554,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "In item analysis, 18 of 20 upper-group students answered Question 12 correctly, while only 4 of 20 lower-group students got it right. What is its discrimination index?",
             choices = listOf("+0.70 (very good positive discrimination)", "−0.70", "+0.55", "0.00"),
@@ -565,7 +565,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "What does a negative discrimination index (e.g., D = −0.25) indicate about a multiple-choice test item?",
             choices = listOf(
@@ -581,7 +581,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "In DepEd Order No. 8, s. 2015 grading weights for Araling Panlipunan (Grades 1–10), what is the weight of Performance Tasks?",
             choices = listOf("20%", "30%", "50%", "60%"),
@@ -592,7 +592,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "Which rubric provides separate scores for distinct criteria (e.g., historical accuracy, evidence, clarity) so learners receive specific diagnostic feedback?",
             choices = listOf("Holistic rubric", "Analytic rubric", "True-false key", "Norm table"),
@@ -603,7 +603,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "Can a test be highly reliable without being valid?",
             choices = listOf(
@@ -619,7 +619,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "Interpreting a test score against a fixed 75% mastery standard—rather than comparing a examinee's rank against classmates—is:",
             choices = listOf("Norm-referenced interpretation", "Criterion-referenced interpretation", "Ipsative scaling", "Halo effect"),
@@ -630,7 +630,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_asm10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_d",
             topicId = "top_pe_assessment",
             stem = "When grading essay responses, masking student names and scoring Question 1 across all papers before moving to Question 2 minimizes:",
             choices = listOf("Content validity", "Scorer bias and order/halo effects", "Item difficulty", "Standard error"),
@@ -643,7 +643,7 @@ object ProfEdQuestionsData {
         // Area 6: Technology for Teaching & Learning (top_pe_technology) — 10 items
         Question(
             id = "q_pe_tch01",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "In Mishra and Koehler's TPACK framework, what three knowledge domains intersect to enable effective technology-integrated teaching?",
             choices = listOf(
@@ -659,7 +659,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch02",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "Under Ruben Puentedura's SAMR model, having students type a reflection in a word processor instead of handwriting it without changing the task itself illustrates:",
             choices = listOf("Substitution", "Modification", "Redefinition", "Transformation"),
@@ -670,7 +670,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch03",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "Students collaborate live across partner schools in Cebu and Baguio to co-create an interactive historical timeline documentary with embedded primary audio—impossible without technology. Which SAMR level is this?",
             choices = listOf("Substitution", "Augmentation", "Modification", "Redefinition"),
@@ -681,7 +681,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch04",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "In Edgar Dale's Cone of Experience, which band represents the most concrete, multisensory form of learning?",
             choices = listOf("Verbal symbols", "Still pictures", "Direct purposeful experiences", "Educational television"),
@@ -692,7 +692,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch05",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "Why should teachers model proper Creative Commons attribution and verify factuality before sharing infographics in class?",
             choices = listOf(
@@ -708,7 +708,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch06",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "In a flipped classroom model, how is class time typically repurposed?",
             choices = listOf(
@@ -724,7 +724,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch07",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "Which instructional design model follows the sequence Analyze, Design, Develop, Implement, and Evaluate?",
             choices = listOf("ASSURE", "ADDIE", "SAMR", "KWL"),
@@ -735,7 +735,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch08",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "When teaching in a rural barangay with intermittent electricity and weak cellular signal, which EdTech choice best reflects pedagogical soundness?",
             choices = listOf(
@@ -751,7 +751,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch09",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "Under the Data Privacy Act of 2012 (RA 10173), what must a school obtain before publishing photos and full academic scores of minor learners online?",
             choices = listOf(
@@ -767,7 +767,7 @@ object ProfEdQuestionsData {
         ),
         Question(
             id = "q_pe_tch10",
-            domainId = "dom_prof_ed",
+            domainId = "dom_pe_b",
             topicId = "top_pe_technology",
             stem = "In the ASSURE instructional planning model, what does the final 'E' stand for?",
             choices = listOf("Enroll students", "Evaluate and revise", "Encrypt files", "Entertain peers"),

@@ -11,7 +11,9 @@ import com.example.data.local.TopicProgressEntity
 import com.example.data.repository.SaliganRepository
 import com.example.domain.importer.CustomContentCodec
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.QuestionDifficulty
+import com.example.domain.model.ReviewStatus
 import com.example.ui.viewmodel.CustomContentEditorMode
 import com.example.ui.viewmodel.CustomContentUiState
 import com.example.ui.viewmodel.CustomContentViewModel
@@ -119,7 +121,7 @@ class CustomContentEditorTest {
 
         editorVm.startNewQuestion()
         editorVm.updateQuestionComponent(BleptComponent.GENERAL_EDUCATION)
-        val genEdTopic = SaliganContentCatalog.findDomain("dom_gen_ed")!!.topics.first()
+        val genEdTopic = SaliganContentCatalog.findDomain("dom_ge_a")!!.topics.first()
         editorVm.selectQuestionSyllabusTopic(genEdTopic)
         editorVm.updateQuestionStem("Short stem")
         editorVm.updateQuestionChoice(0, "Only option A")
@@ -145,7 +147,7 @@ class CustomContentEditorTest {
         val sourcesWithOne = awaitSourcesState(sourcesVm) { it.importedQuestions.size == 1 }
         val saved = sourcesWithOne.importedQuestions.single()
         assertEquals(genEdTopic.id, saved.topicId)
-        assertEquals("dom_gen_ed", saved.domainId)
+        assertEquals("dom_ge_a", saved.domainId)
 
         // Appears in catalog & Practice Hub area selection
         assertNotNull(SaliganContentCatalog.findQuestion(saved.id))
@@ -168,6 +170,8 @@ class CustomContentEditorTest {
         editorVm.updateQuestionRationale(3, "The Ombudsman investigates graft cases.")
         editorVm.updateQuestionDifficulty(QuestionDifficulty.BOARD_CHALLENGE)
         editorVm.updateQuestionReferenceHint("1987 Constitution Art. IX-D")
+        editorVm.updateQuestionCompetencyCode("GE-01-COA")
+        editorVm.updateQuestionCognitiveLevel(CognitiveLevel.UNDERSTAND)
 
         awaitEditorState(editorVm) {
             it.editorMode == CustomContentEditorMode.QUESTION_EDITOR &&
@@ -182,6 +186,9 @@ class CustomContentEditorTest {
             it.importedQuestions.singleOrNull()?.difficulty == QuestionDifficulty.BOARD_CHALLENGE.name
         }.importedQuestions.single()
         assertTrue(updated.rationale.contains("[B - Correct] COA is mandated"))
+        assertEquals("GE-01-COA", updated.competencyCode)
+        assertEquals(CognitiveLevel.UNDERSTAND.name, updated.cognitiveLevel)
+        assertEquals(ReviewStatus.APPROVED.name, updated.reviewStatus)
 
         // Duplicate opens the Question Editor pre-filled as a new copy; saving adds second question
         editorVm.duplicateQuestion(updated)

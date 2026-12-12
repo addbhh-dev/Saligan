@@ -26,29 +26,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.content.SaliganContentCatalog
 import com.example.domain.model.BleptComponent
-import com.example.ui.theme.CorrectGreen
-import com.example.ui.theme.CorrectGreenContainer
-import com.example.ui.theme.CorrectGreenContainerDark
-import com.example.ui.theme.CorrectGreenDark
-import com.example.ui.theme.CorrectGreenOnContainer
-import com.example.ui.theme.CorrectGreenOnContainerDark
-import com.example.ui.theme.GenEdCyan
-import com.example.ui.theme.GenEdCyanOnSolid
-import com.example.ui.theme.GenEdCyanTextDark
-import com.example.ui.theme.GenEdCyanTextLight
-import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.LocalIsSaliganDark
-import com.example.ui.theme.ProfEdViolet
-import com.example.ui.theme.ProfEdVioletOnSolid
-import com.example.ui.theme.ProfEdVioletTextDark
-import com.example.ui.theme.ProfEdVioletTextLight
+import com.example.ui.theme.PastelCyanGenEd
+import com.example.ui.theme.PastelLavenderProfEd
+import com.example.ui.theme.PastelMintCorrect
+import com.example.ui.theme.PastelPerivinkleSpec
 import com.example.ui.theme.SaliganGradientBottom
 import com.example.ui.theme.SaliganGradientMid
 import com.example.ui.theme.SaliganGradientTop
-import com.example.ui.theme.SpecAmber
-import com.example.ui.theme.SpecAmberOnSolid
-import com.example.ui.theme.SpecAmberTextDark
-import com.example.ui.theme.SpecAmberTextLight
+import com.example.ui.theme.SoftCoralWeak
+import com.example.ui.theme.JetBrainsMonoFamily
 import java.util.Locale
 
 data class ComponentColorPalette(
@@ -84,37 +71,37 @@ fun componentAccentPalette(component: BleptComponent): ComponentColorPalette {
     val isDark = LocalIsSaliganDark.current
     return when (component) {
         BleptComponent.GENERAL_EDUCATION -> ComponentColorPalette(
-            accent = GenEdCyan,
-            border = GenEdCyan.copy(alpha = if (isDark) 0.55f else 0.70f),
-            icon = if (isDark) GenEdCyan else GenEdCyanTextLight,
-            progress = GenEdCyan,
-            track = GenEdCyan.copy(alpha = if (isDark) 0.20f else 0.16f),
-            chipContainer = GenEdCyan.copy(alpha = if (isDark) 0.16f else 0.13f),
-            chipText = if (isDark) GenEdCyanTextDark else GenEdCyanTextLight,
-            solidBadgeContainer = GenEdCyan,
-            solidBadgeText = GenEdCyanOnSolid
+            accent = PastelCyanGenEd,
+            border = PastelCyanGenEd.copy(alpha = if (isDark) 0.55f else 0.70f),
+            icon = PastelCyanGenEd,
+            progress = PastelCyanGenEd,
+            track = PastelCyanGenEd.copy(alpha = if (isDark) 0.20f else 0.16f),
+            chipContainer = PastelCyanGenEd.copy(alpha = if (isDark) 0.16f else 0.13f),
+            chipText = PastelCyanGenEd,
+            solidBadgeContainer = PastelCyanGenEd,
+            solidBadgeText = Color(0xFF042F38)
         )
         BleptComponent.PROFESSIONAL_EDUCATION -> ComponentColorPalette(
-            accent = ProfEdViolet,
-            border = ProfEdViolet.copy(alpha = if (isDark) 0.62f else 0.65f),
-            icon = if (isDark) ProfEdViolet else ProfEdVioletTextLight,
-            progress = ProfEdViolet,
-            track = ProfEdViolet.copy(alpha = if (isDark) 0.22f else 0.16f),
-            chipContainer = ProfEdViolet.copy(alpha = if (isDark) 0.22f else 0.12f),
-            chipText = if (isDark) ProfEdVioletTextDark else ProfEdVioletTextLight,
-            solidBadgeContainer = ProfEdViolet,
-            solidBadgeText = ProfEdVioletOnSolid
+            accent = PastelLavenderProfEd,
+            border = PastelLavenderProfEd.copy(alpha = if (isDark) 0.62f else 0.65f),
+            icon = PastelLavenderProfEd,
+            progress = PastelLavenderProfEd,
+            track = PastelLavenderProfEd.copy(alpha = if (isDark) 0.22f else 0.16f),
+            chipContainer = PastelLavenderProfEd.copy(alpha = if (isDark) 0.22f else 0.12f),
+            chipText = PastelLavenderProfEd,
+            solidBadgeContainer = PastelLavenderProfEd,
+            solidBadgeText = Color(0xFF231442)
         )
         BleptComponent.SOCIAL_STUDIES -> ComponentColorPalette(
-            accent = SpecAmber,
-            border = SpecAmber.copy(alpha = if (isDark) 0.58f else 0.70f),
-            icon = if (isDark) SpecAmber else SpecAmberTextLight,
-            progress = SpecAmber,
-            track = SpecAmber.copy(alpha = if (isDark) 0.22f else 0.16f),
-            chipContainer = SpecAmber.copy(alpha = if (isDark) 0.18f else 0.14f),
-            chipText = if (isDark) SpecAmberTextDark else SpecAmberTextLight,
-            solidBadgeContainer = SpecAmber,
-            solidBadgeText = SpecAmberOnSolid
+            accent = PastelPerivinkleSpec,
+            border = PastelPerivinkleSpec.copy(alpha = if (isDark) 0.58f else 0.70f),
+            icon = PastelPerivinkleSpec,
+            progress = PastelPerivinkleSpec,
+            track = PastelPerivinkleSpec.copy(alpha = if (isDark) 0.22f else 0.16f),
+            chipContainer = PastelPerivinkleSpec.copy(alpha = if (isDark) 0.18f else 0.14f),
+            chipText = PastelPerivinkleSpec,
+            solidBadgeContainer = PastelPerivinkleSpec,
+            solidBadgeText = Color(0xFF0F1733)
         )
     }
 }
@@ -140,13 +127,13 @@ fun DomainAccentColor(domainId: String): Color {
 }
 
 @Composable
-fun correctGreenColor(): Color = if (LocalIsSaliganDark.current) CorrectGreenDark else CorrectGreen
+fun correctGreenColor(): Color = PastelMintCorrect
 
 @Composable
-fun correctGreenContainerColor(): Color = if (LocalIsSaliganDark.current) CorrectGreenContainerDark else CorrectGreenContainer
+fun correctGreenContainerColor(): Color = Color(0xFF14402D)
 
 @Composable
-fun correctGreenOnContainerColor(): Color = if (LocalIsSaliganDark.current) CorrectGreenOnContainerDark else CorrectGreenOnContainer
+fun correctGreenOnContainerColor(): Color = Color(0xFFD2F7E4)
 
 @Composable
 fun SaliganPillBadge(

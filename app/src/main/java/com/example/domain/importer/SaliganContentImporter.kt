@@ -2,9 +2,17 @@ package com.example.domain.importer
 
 import com.example.data.content.SaliganContentCatalog
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.KeyTerm
+import com.example.domain.model.MythFactItem
 import com.example.domain.model.NoteSection
 import com.example.domain.model.QuestionDifficulty
+import com.example.domain.model.ReviewStatus
+import com.example.domain.model.RichLessonContent
+import com.example.domain.model.RichLessonSection
+import com.example.domain.model.RichQuickCheck
+import com.example.domain.model.RichSectionType
+import com.example.domain.model.SituationalTrap
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,7 +35,8 @@ data class ParsedImportedLesson(
     val sections: List<NoteSection>,
     val keyTerms: List<KeyTerm>,
     val boardTips: List<String>,
-    val estimatedMinutes: Int
+    val estimatedMinutes: Int,
+    val richContent: RichLessonContent? = null
 )
 
 data class ParsedImportedQuestion(
@@ -42,7 +51,10 @@ data class ParsedImportedQuestion(
     val correctIndex: Int,
     val rationale: String,
     val difficulty: QuestionDifficulty,
-    val referenceHint: String
+    val referenceHint: String,
+    val competencyCode: String = "",
+    val cognitiveLevel: CognitiveLevel = CognitiveLevel.UNTAGGED,
+    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED
 )
 
 data class ContentImportAnalysis(
@@ -91,7 +103,14 @@ object SaliganContentImporter {
         "correctIndex",
         "rationales",
         "rationale",
-        "stem"
+        "stem",
+        "richContent",
+        "upgradesTopicId",
+        "objectives",
+        "hook",
+        "myths",
+        "traps",
+        "keyPoints"
     )
 
     fun analyzeBackupJson(rawJson: String): BackupValidationResult {
@@ -186,11 +205,14 @@ object SaliganContentImporter {
                         )
                     )
                 } else {
+                    val embeddedTopicId = lesson.richContent?.upgradesTopicId
+                        ?.takeIf { upId -> SaliganContentCatalog.builtInTopics.any { it.id == upId } }
+                        ?: lesson.id
                     val qRes = validateQuestion(
                         obj = qNode,
                         fallbackId = "${lesson.id}_cq_${idx + 1}",
                         defaultDomainId = lesson.domainId,
-                        defaultTopicId = lesson.id,
+                        defaultTopicId = embeddedTopicId,
                         defaultComponent = lesson.componentName,
                         defaultSubject = lesson.subjectName,
                         defaultTosTopic = lesson.tosTopic
@@ -367,13 +389,20 @@ object SaliganContentImporter {
     private fun isLikelyQuestionObject(obj: JsonAstObject): Boolean {
         val keys = obj.entries.keys
         val hasQuestionFields = keys.any { it in setOf("choices", "options", "answerIndex", "correctIndex", "stem", "question", "prompt") }
-        val hasLessonFields = keys.any { it in setOf("content", "checkQuestions", "keyTerms", "sections") }
+        val hasLessonFields = keys.any {
+            it in setOf("content", "checkQuestions", "keyTerms", "sections", "richContent", "objectives", "myths", "traps", "hook", "upgradesTopicId")
+        }
         return hasQuestionFields && !hasLessonFields
     }
 
     private fun isLikelyLessonObject(obj: JsonAstObject): Boolean {
         val keys = obj.entries.keys
-        return keys.any { it in setOf("title", "content", "overview", "summary", "checkQuestions", "keyTerms", "tosTopic") }
+        return keys.any {
+            it in setOf(
+                "title", "content", "overview", "summary", "checkQuestions", "keyTerms", "tosTopic",
+                "richContent", "upgradesTopicId", "objectives", "hook", "myths", "traps", "keyPoints"
+            )
+        }
     }
 
     private data class LessonParseOutcome(
@@ -406,23 +435,65 @@ object SaliganContentImporter {
                 )
             )
 
+        val topUpgradesTopicId = nonBlankString(obj, "upgradesTopicId").orEmpty()
+        val richEntry = obj.entries["richContent"]
+        val hasTopLevelRichFields = listOf("objectives", "hook", "myths", "traps", "keyPoints")
+            .any { it in obj.entries }
+
+        val (richContent, richError) = when {
+            richEntry != null -> parseRichContentNode(
+                node = richEntry.value,
+                keyLine = richEntry.keyLine,
+                fallbackUpgradesTopicId = topUpgradesTopicId
+            )
+            hasTopLevelRichFields -> parseRichContentNode(
+                node = obj,
+                keyLine = obj.line,
+                fallbackUpgradesTopicId = topUpgradesTopicId
+            )
+            else -> null to null
+        }
+        if (richError != null) {
+            return LessonParseOutcome(
+                error = ImportSkippedItem(
+                    line = richEntry?.keyLine ?: obj.line,
+                    label = title,
+                    reason = richError
+                )
+            )
+        }
+
         val contentEntry = obj.entries["content"]
             ?: obj.entries["overview"]
             ?: obj.entries["summary"]
             ?: obj.entries["sections"]
-            ?: return LessonParseOutcome(
+
+        val (overview, sections, contentError) = if (contentEntry != null) {
+            parseContentSections(contentEntry)
+        } else if (richContent != null) {
+            val derivedOverview = richContent.hook
+                .ifBlank { richContent.objectives.firstOrNull().orEmpty() }
+                .ifBlank { richContent.sections.firstOrNull()?.paragraphs?.firstOrNull().orEmpty() }
+                .ifBlank { title }
+            val derivedSections = richContent.sections.mapNotNull { sec ->
+                val bullets = (sec.paragraphs + listOfNotNull(sec.example.takeIf { it.isNotBlank() }))
+                    .filter { it.isNotBlank() }
+                if (bullets.isEmpty()) null else NoteSection(sec.heading.ifBlank { sec.type.label }, bullets)
+            }
+            Triple(derivedOverview, derivedSections, null)
+        } else {
+            return LessonParseOutcome(
                 error = ImportSkippedItem(
                     line = obj.line,
                     label = title,
                     reason = "Line ${obj.line}: missing field 'content'"
                 )
             )
-
-        val (overview, sections, contentError) = parseContentSections(contentEntry)
+        }
         if (contentError != null) {
             return LessonParseOutcome(
                 error = ImportSkippedItem(
-                    line = contentEntry.keyLine,
+                    line = contentEntry?.keyLine ?: obj.line,
                     label = title,
                     reason = contentError
                 )
@@ -487,7 +558,9 @@ object SaliganContentImporter {
         val componentStr = nonBlankString(obj, "component")
         val subjectStr = nonBlankString(obj, "subject", "domain", "domainId")
         val tosTopicStr = nonBlankString(obj, "tosTopic", "topic", "topicId")
-        val resolved = resolveDomainAndTopic(componentStr, subjectStr, tosTopicStr)
+        val effectiveTosTopicStr = tosTopicStr
+            ?: richContent?.upgradesTopicId?.takeIf { it.isNotBlank() }
+        val resolved = resolveDomainAndTopic(componentStr, subjectStr, effectiveTosTopicStr)
 
         val summary = nonBlankString(obj, "summary")
             ?: overview.take(180).let { if (overview.length > 180) "$it…" else it }
@@ -509,7 +582,8 @@ object SaliganContentImporter {
                 sections = sections,
                 keyTerms = keyTerms,
                 boardTips = boardTips,
-                estimatedMinutes = estimatedMinutes
+                estimatedMinutes = estimatedMinutes,
+                richContent = richContent
             ),
             embeddedQuestionNodes = embeddedQuestions
         )
@@ -656,6 +730,16 @@ object SaliganContentImporter {
             ?: tosTopicStr
             ?: resolved.domainShortTitle
 
+        val competencyCode = CustomContentCodec.normalizeCompetencyCode(
+            nonBlankString(obj, "competencyCode")
+        )
+        val cognitiveLevel = CustomContentCodec.normalizeCognitiveLevel(
+            nonBlankString(obj, "cognitiveLevel")
+        )
+        val reviewStatus = CustomContentCodec.normalizeReviewStatus(
+            nonBlankString(obj, "reviewStatus")
+        )
+
         return QuestionParseOutcome(
             question = ParsedImportedQuestion(
                 id = id,
@@ -669,7 +753,10 @@ object SaliganContentImporter {
                 correctIndex = answerIndex,
                 rationale = rationale,
                 difficulty = difficulty,
-                referenceHint = refHint
+                referenceHint = refHint,
+                competencyCode = competencyCode,
+                cognitiveLevel = cognitiveLevel,
+                reviewStatus = reviewStatus
             )
         )
     }
@@ -741,6 +828,114 @@ object SaliganContentImporter {
             }
             else -> Triple("", emptyList(), "Line ${entry.keyLine}: 'content' must be text, array, or object")
         }
+    }
+
+    private fun parseRichContentNode(
+        node: JsonAstNode,
+        keyLine: Int,
+        fallbackUpgradesTopicId: String
+    ): Pair<RichLessonContent?, String?> {
+        val obj = node as? JsonAstObject
+            ?: return null to "Line $keyLine: 'richContent' must be an object"
+
+        val objectives = (obj.entries["objectives"]?.value as? JsonAstArray)?.items
+            ?.mapNotNull { (it as? JsonAstString)?.value?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .orEmpty()
+
+        val hook = nonBlankString(obj, "hook").orEmpty()
+
+        val sections = mutableListOf<RichLessonSection>()
+        obj.entries["sections"]?.let { secEntry ->
+            val arr = secEntry.value as? JsonAstArray
+                ?: return null to "Line ${secEntry.keyLine}: 'richContent.sections' must be an array"
+            arr.items.forEach { secNode ->
+                if (secNode is JsonAstObject) {
+                    val rawType = nonBlankString(secNode, "type")
+                    val type = RichSectionType.fromRaw(rawType)
+                        ?: return null to "Line ${secNode.line}: section 'type' must be DEFINE, EXPLAIN, DISCUSS, or SYNTHESIZE"
+                    val heading = nonBlankString(secNode, "heading", "title") ?: type.label
+                    val paragraphs = (secNode.entries["paragraphs"]?.value as? JsonAstArray)
+                        ?.items
+                        ?.mapNotNull { (it as? JsonAstString)?.value?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                        ?: listOfNotNull(nonBlankString(secNode, "text", "body", "content"))
+                    val example = nonBlankString(secNode, "example").orEmpty()
+                    val quickCheck = (secNode.entries["quickCheck"]?.value as? JsonAstObject)?.let { qcObj ->
+                        val q = nonBlankString(qcObj, "question", "prompt")
+                        val a = nonBlankString(qcObj, "answer", "explanation")
+                        if (q != null && a != null) RichQuickCheck(q, a) else null
+                    }
+                    sections.add(
+                        RichLessonSection(
+                            type = type,
+                            heading = heading,
+                            paragraphs = paragraphs,
+                            example = example,
+                            quickCheck = quickCheck
+                        )
+                    )
+                }
+            }
+        }
+
+        val myths = mutableListOf<MythFactItem>()
+        obj.entries["myths"]?.let { mythEntry ->
+            val arr = mythEntry.value as? JsonAstArray
+                ?: return null to "Line ${mythEntry.keyLine}: 'richContent.myths' must be an array"
+            arr.items.forEach { mNode ->
+                if (mNode is JsonAstObject) {
+                    val statement = nonBlankString(mNode, "statement", "claim", "text")
+                    val explanation = nonBlankString(mNode, "explanation", "rationale").orEmpty()
+                    val isMyth = when (val b = mNode.entries["isMyth"]?.value) {
+                        is JsonAstBoolean -> b.value
+                        is JsonAstString -> b.value.trim().equals("true", ignoreCase = true) ||
+                            b.value.trim().equals("myth", ignoreCase = true)
+                        else -> true
+                    }
+                    if (statement != null) {
+                        myths.add(MythFactItem(statement = statement, isMyth = isMyth, explanation = explanation))
+                    }
+                }
+            }
+        }
+
+        val traps = mutableListOf<SituationalTrap>()
+        obj.entries["traps"]?.let { trapEntry ->
+            val arr = trapEntry.value as? JsonAstArray
+                ?: return null to "Line ${trapEntry.keyLine}: 'richContent.traps' must be an array"
+            arr.items.forEach { tNode ->
+                if (tNode is JsonAstObject) {
+                    val scenario = nonBlankString(tNode, "scenario", "situation")
+                    if (scenario != null) {
+                        traps.add(
+                            SituationalTrap(
+                                scenario = scenario,
+                                temptingChoice = nonBlankString(tNode, "temptingChoice", "tempting").orEmpty(),
+                                whyWrong = nonBlankString(tNode, "whyWrong", "explanation").orEmpty(),
+                                cue = nonBlankString(tNode, "cue", "clue").orEmpty(),
+                                bestResponse = nonBlankString(tNode, "bestResponse", "correctResponse").orEmpty()
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        val keyPoints = (obj.entries["keyPoints"]?.value as? JsonAstArray)?.items
+            ?.mapNotNull { (it as? JsonAstString)?.value?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .orEmpty()
+
+        val upgradesTopicId = nonBlankString(obj, "upgradesTopicId").orEmpty()
+            .ifBlank { fallbackUpgradesTopicId }
+
+        return RichLessonContent(
+            objectives = objectives,
+            hook = hook,
+            sections = sections,
+            myths = myths,
+            traps = traps,
+            keyPoints = keyPoints,
+            upgradesTopicId = upgradesTopicId
+        ) to null
     }
 
     private fun parseRationaleText(entry: JsonAstEntry, answerIndex: Int): String? {
@@ -821,8 +1016,11 @@ object SaliganContentImporter {
                 }
             }
 
+            val normalizedSubjectDomainId = SaliganContentCatalog.resolveDomainId(subjectStr)
             val matchedDomain = allDomains.firstOrNull {
                 it.id.equals(subjectStr, ignoreCase = true) ||
+                    it.id == normalizedSubjectDomainId ||
+                    it.code.equals(subjectStr, ignoreCase = true) ||
                     it.shortTitle.equals(subjectStr, ignoreCase = true) ||
                     it.title.contains(subjectStr, ignoreCase = true) ||
                     it.shortTitle.contains(subjectStr, ignoreCase = true)

@@ -16,19 +16,23 @@ import com.example.data.local.SaliganDao
 import com.example.data.local.SavedPdfEntity
 import com.example.data.local.SourceBookmarkEntity
 import com.example.data.local.TopicProgressEntity
+import com.example.ui.theme.TextSizePreference
+import com.example.ui.theme.ThemePreference
 import com.example.domain.LinkUrlValidator
 import com.example.domain.UrlValidationResult
 import com.example.domain.importer.ContentImportAnalysis
+import com.example.domain.importer.CustomContentCodec
 import com.example.domain.importer.DocxTextExtractor
 import com.example.domain.importer.ImportSkippedItem
 import com.example.domain.importer.SaliganContentImporter
 import com.example.domain.model.AssessmentMode
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.ComponentMockRating
 import com.example.domain.model.CuratedSource
+import com.example.domain.model.MockWeightedSummary
 import com.example.domain.model.Question
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
-import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -36,6 +40,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import kotlin.math.roundToInt
 
 data class DomainScoreBreakdown(
     val domainId: String,
@@ -174,7 +179,10 @@ class SaliganRepository(
             hash = 31 * hash + lessons.size
             hash = 31 * hash + questions.size
             lessons.forEach { hash = 31 * hash + it.id.hashCode() + it.importedAt.toInt() }
-            questions.forEach { hash = 31 * hash + it.id.hashCode() + it.importedAt.toInt() }
+            questions.forEach {
+                hash = 31 * hash + it.id.hashCode() + it.importedAt.toInt() +
+                    it.reviewStatus.hashCode() + it.cognitiveLevel.hashCode() + it.competencyCode.hashCode()
+            }
             hash
         }
 
@@ -357,7 +365,10 @@ class SaliganRepository(
     suspend fun inspectContentImport(rawJson: String): ContentImportAnalysis {
         syncCustomContentCache()
         val existingTopicIds = SaliganContentCatalog.allTopics.map { it.id }.toSet()
-        val existingQuestionIds = SaliganContentCatalog.allQuestions.map { it.id }.toSet()
+        val existingQuestionIds = (
+            SaliganContentCatalog.allQuestions.map { it.id } +
+                dao.getAllImportedQuestionsOnce().map { it.id }
+            ).toSet()
         return SaliganContentImporter.analyzeContentJson(
             rawJson = rawJson,
             existingTopicIds = existingTopicIds,
@@ -372,7 +383,10 @@ class SaliganRepository(
         syncCustomContentCache()
         val now = System.currentTimeMillis()
         val currentTopicIds = SaliganContentCatalog.allTopics.map { it.id }.toMutableSet()
-        val currentQuestionIds = SaliganContentCatalog.allQuestions.map { it.id }.toMutableSet()
+        val currentQuestionIds = (
+            SaliganContentCatalog.allQuestions.map { it.id } +
+                dao.getAllImportedQuestionsOnce().map { it.id }
+            ).toMutableSet()
 
         val allSkipped = analysis.skippedItems.toMutableList()
         val lessonsToUpsert = mutableListOf<ImportedLessonEntity>()
@@ -407,7 +421,8 @@ class SaliganRepository(
                         keyTermsJson = SaliganContentImporter.serializeKeyTerms(lesson.keyTerms),
                         boardTipsJson = SaliganContentImporter.serializeStringList(lesson.boardTips),
                         estimatedMinutes = lesson.estimatedMinutes,
-                        importedAt = now
+                        importedAt = now,
+                        richContentJson = CustomContentCodec.serializeRichContent(lesson.richContent)
                     )
                 )
             }
@@ -440,7 +455,10 @@ class SaliganRepository(
                         rationale = q.rationale,
                         difficulty = q.difficulty.name,
                         referenceHint = q.referenceHint,
-                        importedAt = now
+                        importedAt = now,
+                        competencyCode = q.competencyCode,
+                        cognitiveLevel = q.cognitiveLevel.name,
+                        reviewStatus = q.reviewStatus.name
                     )
                 )
             }
@@ -649,6 +667,11 @@ class SaliganRepository(
         dao.upsertSettings(current.copy(themePreference = preference.name))
     }
 
+    suspend fun updateTextSizePreference(preference: TextSizePreference) {
+        val current = getSettingsOnce()
+        dao.upsertSettings(current.copy(textSizePreference = preference.name))
+    }
+
     suspend fun toggleSettingsSection(sectionKey: String) {
         val current = getSettingsOnce()
         val currentSet = current.expandedSettingsSections
@@ -702,6 +725,8 @@ class SaliganRepository(
         if (raw.isBlank()) return emptySet()
         return raw.split(",")
             .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { token -> if (token in validIds) token else SaliganContentCatalog.resolveDomainId(token, token) }
             .filter { it in validIds }
             .toSet()
     }
@@ -710,7 +735,9 @@ class SaliganRepository(
         val current = getSettingsOnce()
         val validIds = SaliganContentCatalog.tosSubjectAreas.map { it.id }.toSet()
         val serialized = selectedAreaIds
+            .map { token -> if (token in validIds) token else SaliganContentCatalog.resolveDomainId(token, token) }
             .filter { it in validIds }
+            .distinct()
             .sorted()
             .joinToString(",")
         val updated = when (mode) {
@@ -728,8 +755,12 @@ class SaliganRepository(
     ): Int {
         val compDomains = SaliganContentCatalog.domainsForComponent(component)
         val compTopics = compDomains.flatMap { it.topics }
+            .filter { !it.isSupplementary && !it.isComingSoon }
         val compDomainIds = compDomains.map { it.id }.toSet()
-        val compQuestions = allQuestions.filter { it.domainId in compDomainIds }
+        val compQuestions = allQuestions.filter { q ->
+            SaliganContentCatalog.resolveDomainId(q.domainId, q.topicId) in compDomainIds &&
+                !SaliganContentCatalog.isSupplementaryTopic(q.topicId)
+        }
 
         val reviewedRatio = if (compTopics.isEmpty()) 0.0
         else compTopics.count { topicProgress[it.id]?.isReviewed == true }.toDouble() / compTopics.size
@@ -745,33 +776,43 @@ class SaliganRepository(
         questionStats: Map<String, QuestionStatEntity>,
         limit: Int = 3
     ): List<WeakAreaItem> {
-        return domains.map { domain ->
-            val domainTopics = domain.topics
-            val reviewedCount = domainTopics.count { topicProgress[it.id]?.isReviewed == true }
-            val domainQuestions = allQuestions.filter { it.domainId == domain.id }
-            val masteredCount = domainQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
+        return allBleptDomains
+            .mapNotNull { domain ->
+                val domainTopics = domain.topics.filter { !it.isSupplementary && !it.isComingSoon }
+                val domainQuestions = allQuestions.filter {
+                    SaliganContentCatalog.resolveDomainId(it.domainId, it.topicId) == domain.id &&
+                        !SaliganContentCatalog.isSupplementaryTopic(it.topicId)
+                }
+                if (domainTopics.isEmpty() && domainQuestions.isEmpty()) {
+                    return@mapNotNull null
+                }
 
-            val topicScore = if (domainTopics.isEmpty()) 0.0 else reviewedCount.toDouble() / domainTopics.size
-            val questionScore = if (domainQuestions.isEmpty()) 0.0 else masteredCount.toDouble() / domainQuestions.size
-            val masteryPercent = ((topicScore * 0.45 + questionScore * 0.55) * 100).toInt().coerceIn(0, 100)
+                val reviewedCount = domainTopics.count { topicProgress[it.id]?.isReviewed == true }
+                val masteredCount = domainQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
 
-            // Overall BLEPT share: Social Studies accounts for 40% of total exam, scaled by domain TOS%
-            val overallShare = ((domain.tosWeightPercent * 40.0) / 100.0).toInt().coerceAtLeast(1)
-            val deficit = (100 - masteryPercent).coerceAtLeast(0)
-            val weightedImpact = deficit * domain.tosWeightPercent
+                val topicScore = if (domainTopics.isEmpty()) 0.0 else reviewedCount.toDouble() / domainTopics.size
+                val questionScore = if (domainQuestions.isEmpty()) 0.0 else masteredCount.toDouble() / domainQuestions.size
+                val masteryPercent = when {
+                    domainTopics.isNotEmpty() && domainQuestions.isNotEmpty() ->
+                        ((topicScore * 0.45 + questionScore * 0.55) * 100).toInt()
+                    domainTopics.isNotEmpty() -> (topicScore * 100).toInt()
+                    else -> (questionScore * 100).toInt()
+                }.coerceIn(0, 100)
 
-            WeakAreaItem(
-                domain = domain,
-                masteryPercent = masteryPercent,
-                examSharePercent = overallShare,
-                weightedImpact = weightedImpact
-            )
-        }
-            .filter { it.masteryPercent < 75 }
-            .ifEmpty {
-                // If all domains >= 75%, still return the lowest-scoring weighted areas or empty
-                emptyList()
+                val overallShare = ((domain.component.examSharePercent * domain.tosWeightPercent) / 100.0)
+                    .roundToInt()
+                    .coerceAtLeast(1)
+                val deficit = (100 - masteryPercent).coerceAtLeast(0)
+                val weightedImpact = deficit * overallShare
+
+                WeakAreaItem(
+                    domain = domain,
+                    masteryPercent = masteryPercent,
+                    examSharePercent = overallShare,
+                    weightedImpact = weightedImpact
+                )
             }
+            .filter { it.masteryPercent < 75 }
             .sortedWith(
                 compareByDescending<WeakAreaItem> { it.weightedImpact }
                     .thenBy { it.masteryPercent }
@@ -783,9 +824,13 @@ class SaliganRepository(
         val topics = dao.getAllTopicProgressOnce().associateBy { it.topicId }
         val stats = dao.getAllQuestionStatsOnce().associateBy { it.questionId }
         return computeWeakAreas(topics, stats, limit = 1).firstOrNull()
-            ?: domains.maxByOrNull { it.tosWeightPercent }?.let {
-                WeakAreaItem(it, 0, ((it.tosWeightPercent * 40) / 100).coerceAtLeast(1), it.tosWeightPercent * 100)
-            }
+            ?: allBleptDomains
+                .filter { it.topics.any { t -> !t.isComingSoon && !t.isSupplementary } }
+                .maxByOrNull { (it.component.examSharePercent * it.tosWeightPercent) }
+                ?.let { d ->
+                    val share = ((d.component.examSharePercent * d.tosWeightPercent) / 100.0).roundToInt().coerceAtLeast(1)
+                    WeakAreaItem(d, 0, share, share * 100)
+                }
     }
 
     suspend fun toggleTopicReviewed(topicId: String) {
@@ -872,10 +917,15 @@ class SaliganRepository(
 
         val correctCount = answerDetails.count { it.isCorrect }
         val total = questions.size
-        val passed = total > 0 && (correctCount * 100.0 / total) >= 75.0
+        val passed = if (mode == AssessmentMode.MOCK_EXAM) {
+            val weighted = computeMockWeightedSummaryFromDetails(answerDetails)
+            total > 0 && !weighted.hasComponentBelow50 && !weighted.isBelowPassing
+        } else {
+            total > 0 && (correctCount * 100.0 / total) >= 75.0
+        }
 
         val breakdowns = questions
-            .groupBy { it.domainId }
+            .groupBy { SaliganContentCatalog.resolveDomainId(it.domainId, it.topicId) }
             .map { (domainId, domainQs) ->
                 val domainCorrect = domainQs.count { q -> selectedAnswers[q.id] == q.correctIndex }
                 DomainScoreBreakdown(domainId = domainId, correct = domainCorrect, total = domainQs.size)
@@ -1046,46 +1096,13 @@ class SaliganRepository(
 
         val importedLessonsArray = JSONArray()
         importedLessons.forEach { lesson ->
-            importedLessonsArray.put(
-                JSONObject().apply {
-                    put("id", lesson.id)
-                    put("domainId", lesson.domainId)
-                    put("componentName", lesson.componentName)
-                    put("subjectName", lesson.subjectName)
-                    put("tosTopic", lesson.tosTopic)
-                    put("code", lesson.code)
-                    put("title", lesson.title)
-                    put("summary", lesson.summary)
-                    put("overview", lesson.overview)
-                    put("sectionsJson", lesson.sectionsJson)
-                    put("keyTermsJson", lesson.keyTermsJson)
-                    put("boardTipsJson", lesson.boardTipsJson)
-                    put("estimatedMinutes", lesson.estimatedMinutes)
-                    put("importedAt", lesson.importedAt)
-                }
-            )
+            importedLessonsArray.put(CustomContentCodec.toBackupLessonJsonObject(lesson))
         }
         root.put("importedLessons", importedLessonsArray)
 
         val importedQuestionsArray = JSONArray()
         importedQuestions.forEach { q ->
-            importedQuestionsArray.put(
-                JSONObject().apply {
-                    put("id", q.id)
-                    put("domainId", q.domainId)
-                    put("topicId", q.topicId)
-                    put("componentName", q.componentName)
-                    put("subjectName", q.subjectName)
-                    put("tosTopic", q.tosTopic)
-                    put("stem", q.stem)
-                    put("choicesJson", q.choicesJson)
-                    put("correctIndex", q.correctIndex)
-                    put("rationale", q.rationale)
-                    put("difficulty", q.difficulty)
-                    put("referenceHint", q.referenceHint)
-                    put("importedAt", q.importedAt)
-                }
-            )
+            importedQuestionsArray.put(CustomContentCodec.toBackupJsonObject(q))
         }
         root.put("importedQuestions", importedQuestionsArray)
 
@@ -1093,6 +1110,7 @@ class SaliganRepository(
             "settings",
             JSONObject().apply {
                 put("themePreference", settings.themePreference)
+                put("textSizePreference", settings.textSizePreference)
                 put("expandedSettingsSections", settings.expandedSettingsSections)
                 put("reminderEnabled", settings.reminderEnabled)
                 put("reminderAwayDays", settings.reminderAwayDays)
@@ -1297,26 +1315,9 @@ class SaliganRepository(
             val batchTimestamp = System.currentTimeMillis()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val id = o.optString("id", "").trim()
-                if (id.isNotEmpty()) {
-                    restoredLessons.add(
-                        ImportedLessonEntity(
-                            id = id,
-                            domainId = o.optString("domainId", "dom_foundations"),
-                            componentName = o.optString("componentName", "Specialization: Social Studies"),
-                            subjectName = o.optString("subjectName", "Social Studies"),
-                            tosTopic = o.optString("tosTopic", o.optString("title", id)),
-                            code = o.optString("code", "IMP"),
-                            title = o.optString("title", id),
-                            summary = o.optString("summary", ""),
-                            overview = o.optString("overview", ""),
-                            sectionsJson = o.optString("sectionsJson", "[]"),
-                            keyTermsJson = o.optString("keyTermsJson", "[]"),
-                            boardTipsJson = o.optString("boardTipsJson", "[]"),
-                            estimatedMinutes = o.optInt("estimatedMinutes", 10),
-                            importedAt = o.optLong("importedAt", batchTimestamp)
-                        )
-                    )
+                val restored = CustomContentCodec.fromBackupLessonJsonObject(o, batchTimestamp)
+                if (restored != null) {
+                    restoredLessons.add(restored)
                     importedRecords++
                 }
             }
@@ -1330,25 +1331,9 @@ class SaliganRepository(
             val batchTimestamp = System.currentTimeMillis()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val id = o.optString("id", "").trim()
-                if (id.isNotEmpty()) {
-                    restoredQuestions.add(
-                        ImportedQuestionEntity(
-                            id = id,
-                            domainId = o.optString("domainId", "dom_foundations"),
-                            topicId = o.optString("topicId", "dom_foundations"),
-                            componentName = o.optString("componentName", "Specialization: Social Studies"),
-                            subjectName = o.optString("subjectName", "Social Studies"),
-                            tosTopic = o.optString("tosTopic", ""),
-                            stem = o.optString("stem", ""),
-                            choicesJson = o.optString("choicesJson", "[]"),
-                            correctIndex = o.optInt("correctIndex", 0),
-                            rationale = o.optString("rationale", ""),
-                            difficulty = o.optString("difficulty", "INTERMEDIATE"),
-                            referenceHint = o.optString("referenceHint", ""),
-                            importedAt = o.optLong("importedAt", batchTimestamp)
-                        )
-                    )
+                val restored = CustomContentCodec.fromBackupJsonObject(o, batchTimestamp)
+                if (restored != null) {
+                    restoredQuestions.add(restored)
                     importedRecords++
                 }
             }
@@ -1363,6 +1348,7 @@ class SaliganRepository(
             dao.upsertSettings(
                 current.copy(
                     themePreference = s.optString("themePreference", current.themePreference),
+                    textSizePreference = s.optString("textSizePreference", current.textSizePreference),
                     expandedSettingsSections = s.optString("expandedSettingsSections", current.expandedSettingsSections),
                     reminderEnabled = s.optBoolean("reminderEnabled", current.reminderEnabled),
                     reminderAwayDays = s.optInt("reminderAwayDays", current.reminderAwayDays),
@@ -1379,23 +1365,94 @@ class SaliganRepository(
         return importedRecords
     }
 
+    fun computeMockWeightedSummary(attempt: ExamAttemptSummary): MockWeightedSummary {
+        if (attempt.answerDetails.isNotEmpty()) {
+            return computeMockWeightedSummaryFromDetails(attempt.answerDetails)
+        }
+        val byComp = linkedMapOf<BleptComponent, Pair<Int, Int>>()
+        BleptComponent.entries.forEach { byComp[it] = 0 to 0 }
+        attempt.domainBreakdowns.forEach { bd ->
+            val resolvedId = SaliganContentCatalog.resolveDomainId(bd.domainId)
+            val comp = SaliganContentCatalog.findDomain(resolvedId)?.component ?: BleptComponent.SOCIAL_STUDIES
+            val prev = byComp.getValue(comp)
+            byComp[comp] = (prev.first + bd.correct) to (prev.second + bd.total)
+        }
+        return buildWeightedSummaryFromComponentMap(byComp)
+    }
+
+    fun computeMockWeightedSummaryFromDetails(details: List<RecordedAnswerDetail>): MockWeightedSummary {
+        val byComp = linkedMapOf<BleptComponent, Pair<Int, Int>>()
+        BleptComponent.entries.forEach { byComp[it] = 0 to 0 }
+        details.forEach { d ->
+            val q = SaliganContentCatalog.findQuestion(d.questionId)
+            val comp = if (q != null) {
+                val resolvedId = SaliganContentCatalog.resolveDomainId(q.domainId, q.topicId)
+                SaliganContentCatalog.findDomain(resolvedId)?.component ?: BleptComponent.SOCIAL_STUDIES
+            } else {
+                BleptComponent.SOCIAL_STUDIES
+            }
+            val prev = byComp.getValue(comp)
+            byComp[comp] = (prev.first + if (d.isCorrect) 1 else 0) to (prev.second + 1)
+        }
+        return buildWeightedSummaryFromComponentMap(byComp)
+    }
+
+    private fun buildWeightedSummaryFromComponentMap(
+        byComp: Map<BleptComponent, Pair<Int, Int>>
+    ): MockWeightedSummary {
+        val ratings = BleptComponent.entries.map { comp ->
+            val (correct, total) = byComp[comp] ?: (0 to 0)
+            val acc = if (total == 0) 0 else (correct * 100) / total
+            ComponentMockRating(
+                component = comp,
+                correct = correct,
+                total = total,
+                accuracyPercent = acc,
+                isBelowFloor = total > 0 && acc < 50
+            )
+        }
+        val activeRatings = ratings.filter { it.total > 0 }
+        val activeWeightSum = activeRatings.sumOf { it.component.examSharePercent }.coerceAtLeast(1)
+        val weightedAvg = if (activeRatings.isEmpty()) {
+            0
+        } else {
+            val weightedSum = activeRatings.sumOf { rating ->
+                (rating.correct * 100.0 / rating.total) * rating.component.examSharePercent
+            }
+            (weightedSum / activeWeightSum).roundToInt().coerceIn(0, 100)
+        }
+        val hasBelow50 = ratings.any { it.isBelowFloor }
+        return MockWeightedSummary(
+            componentRatings = ratings,
+            weightedAveragePercent = weightedAvg,
+            hasComponentBelow50 = hasBelow50,
+            isBelowPassing = weightedAvg < 75
+        )
+    }
+
     private fun ExamAttemptEntity.toSummary(): ExamAttemptSummary {
         val parsedMode = runCatching { AssessmentMode.valueOf(mode) }
             .getOrDefault(AssessmentMode.PRACTICE_DRILL)
 
-        val breakdowns = if (domainBreakdownSerialized.isBlank()) {
-            emptyList()
-        } else {
-            domainBreakdownSerialized.split("|").mapNotNull { chunk ->
+        val mergedBreakdowns = linkedMapOf<String, Pair<Int, Int>>()
+        if (domainBreakdownSerialized.isNotBlank()) {
+            domainBreakdownSerialized.split("|").forEach { chunk ->
                 val parts = chunk.split(":")
                 if (parts.size == 3) {
-                    DomainScoreBreakdown(
-                        domainId = parts[0],
-                        correct = parts[1].toIntOrNull() ?: 0,
-                        total = parts[2].toIntOrNull() ?: 0
-                    )
-                } else null
+                    val resolvedDomainId = SaliganContentCatalog.resolveDomainId(parts[0])
+                    val correct = parts[1].toIntOrNull() ?: 0
+                    val total = parts[2].toIntOrNull() ?: 0
+                    val prev = mergedBreakdowns[resolvedDomainId] ?: (0 to 0)
+                    mergedBreakdowns[resolvedDomainId] = (prev.first + correct) to (prev.second + total)
+                }
             }
+        }
+        val breakdowns = mergedBreakdowns.map { (domainId, counts) ->
+            DomainScoreBreakdown(
+                domainId = domainId,
+                correct = counts.first,
+                total = counts.second
+            )
         }
 
         val answers = if (answerDetailsSerialized.isBlank()) {

@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.content.SaliganContentCatalog
 import com.example.domain.importer.ImportSkippedItem
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.QuestionDifficulty
+import com.example.domain.model.ReviewStatus
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import com.example.ui.components.SaliganPillBadge
@@ -69,6 +71,9 @@ fun QuestionEditorContent(
     onSelectSyllabusTopic: (SyllabusTopic) -> Unit,
     onSubjectNameChange: (String) -> Unit,
     onTosTopicChange: (String) -> Unit,
+    onCompetencyCodeChange: (String) -> Unit,
+    onSelectCognitiveLevel: (CognitiveLevel) -> Unit,
+    onSelectReviewStatus: (ReviewStatus) -> Unit,
     onStemChange: (String) -> Unit,
     onChoiceChange: (Int, String) -> Unit,
     onSelectCorrectIndex: (Int) -> Unit,
@@ -164,47 +169,35 @@ fun QuestionEditorContent(
                         }
                     }
 
-                    if (draft.component == BleptComponent.SOCIAL_STUDIES) {
-                        ExposedDropdownMenuBox(
-                            expanded = domainMenuExpanded,
-                            onExpandedChange = { domainMenuExpanded = it }
-                        ) {
-                            OutlinedTextField(
-                                value = selectedDomain.shortTitle,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("TOS Domain / Subject") },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = domainMenuExpanded) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                                    .testTag("question_domain_dropdown")
-                            )
-                            ExposedDropdownMenu(
-                                expanded = domainMenuExpanded,
-                                onDismissRequest = { domainMenuExpanded = false }
-                            ) {
-                                domainsForComp.forEach { domain ->
-                                    DropdownMenuItem(
-                                        text = { Text("${domain.code}: ${domain.shortTitle}") },
-                                        onClick = {
-                                            onSelectDomain(domain)
-                                            domainMenuExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
+                    ExposedDropdownMenuBox(
+                        expanded = domainMenuExpanded,
+                        onExpandedChange = { domainMenuExpanded = it }
+                    ) {
                         OutlinedTextField(
-                            value = draft.subjectName,
-                            onValueChange = onSubjectNameChange,
-                            label = { Text("Subject") },
-                            singleLine = true,
+                            value = "${selectedDomain.code}: ${selectedDomain.shortTitle}",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("TOS Domain / Subject") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = domainMenuExpanded) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("question_subject_input")
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .testTag("question_domain_dropdown")
                         )
+                        ExposedDropdownMenu(
+                            expanded = domainMenuExpanded,
+                            onDismissRequest = { domainMenuExpanded = false }
+                        ) {
+                            domainsForComp.forEach { domain ->
+                                DropdownMenuItem(
+                                    text = { Text("${domain.code}: ${domain.shortTitle}") },
+                                    onClick = {
+                                        onSelectDomain(domain)
+                                        domainMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
                     }
 
                     ExposedDropdownMenuBox(
@@ -213,7 +206,9 @@ fun QuestionEditorContent(
                     ) {
                         OutlinedTextField(
                             value = topicsForDomain.firstOrNull { it.id == draft.topicId }?.title
-                                ?: draft.tosTopic.ifBlank { "Pick from syllabus" },
+                                ?: draft.tosTopic.ifBlank {
+                                    if (topicsForDomain.isEmpty()) "No built-in topics yet — enter label below" else "Pick from syllabus"
+                                },
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Syllabus Subject / Topic") },
@@ -227,14 +222,22 @@ fun QuestionEditorContent(
                             expanded = topicMenuExpanded,
                             onDismissRequest = { topicMenuExpanded = false }
                         ) {
-                            topicsForDomain.forEach { topic ->
+                            if (topicsForDomain.isEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text("${topic.code} • ${topic.title}") },
-                                    onClick = {
-                                        onSelectSyllabusTopic(topic)
-                                        topicMenuExpanded = false
-                                    }
+                                    text = { Text("No built-in topics in this domain yet") },
+                                    enabled = false,
+                                    onClick = { topicMenuExpanded = false }
                                 )
+                            } else {
+                                topicsForDomain.forEach { topic ->
+                                    DropdownMenuItem(
+                                        text = { Text("${topic.code} • ${topic.title}") },
+                                        onClick = {
+                                            onSelectSyllabusTopic(topic)
+                                            topicMenuExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -247,6 +250,17 @@ fun QuestionEditorContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("question_tos_topic_input")
+                    )
+
+                    OutlinedTextField(
+                        value = draft.competencyCode,
+                        onValueChange = onCompetencyCodeChange,
+                        label = { Text("TOS Competency Code") },
+                        placeholder = { Text("e.g. SS-HIS-1.1 or GE-02") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("question_competency_code_input")
                     )
                 }
             }
@@ -406,6 +420,53 @@ fun QuestionEditorContent(
                             )
                         }
                     }
+                    Text(
+                        text = "Cognitive Level (Bloom's Taxonomy)",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CognitiveLevel.entries.forEach { level ->
+                            FilterChip(
+                                selected = draft.cognitiveLevel == level,
+                                onClick = { onSelectCognitiveLevel(level) },
+                                label = { Text(level.label) },
+                                colors = chipColors,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("question_cognitive_${level.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Review Status",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "Only Approved items appear in drills, quizzes, and mock exams.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ReviewStatus.entries.forEach { status ->
+                            FilterChip(
+                                selected = draft.reviewStatus == status,
+                                onClick = { onSelectReviewStatus(status) },
+                                label = { Text(status.label) },
+                                colors = chipColors,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("question_review_status_${status.name.lowercase()}")
+                            )
+                        }
+                    }
+
                     OutlinedTextField(
                         value = draft.referenceHint,
                         onValueChange = onReferenceHintChange,

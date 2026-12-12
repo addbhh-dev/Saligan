@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.LinkOpenTarget
 import com.example.data.local.OfflinePageStorage
 import com.example.data.local.SaliganDatabase
@@ -141,15 +142,20 @@ class LinkedAppsTest {
         val initial = repo.getSettingsOnce()
         assertEquals(emptySet<String>(), repo.selectedAreaIdsForMode(initial, com.example.domain.model.AssessmentMode.PRACTICE_DRILL))
         assertEquals(emptySet<String>(), repo.selectedAreaIdsForMode(initial, com.example.domain.model.AssessmentMode.TOPIC_QUIZ))
-        assertEquals(23, repo.selectedAreaIdsForMode(initial, com.example.domain.model.AssessmentMode.MOCK_EXAM).size)
+        assertEquals(
+            SaliganContentCatalog.allBleptDomains.size,
+            repo.selectedAreaIdsForMode(initial, com.example.domain.model.AssessmentMode.MOCK_EXAM).size
+        )
+        assertEquals(16, repo.selectedAreaIdsForMode(initial, com.example.domain.model.AssessmentMode.MOCK_EXAM).size)
 
-        val practiceSet = setOf("top_ge_comm_lit", "top_pe_learning")
-        val quizSet = setOf("dom_geography", "top_ge_ethics")
-        val mockSet = setOf("top_ge_ph_history", "top_pe_assessment", "dom_philosophy")
+        val practiceSet = setOf("dom_ge_a", "dom_pe_c")
+        val quizSet = setOf("dom_ss_b", "dom_ge_b")
+        val mockSet = setOf("dom_ge_b", "dom_pe_d", "dom_ss_e")
 
-        repo.saveModeSelection(com.example.domain.model.AssessmentMode.PRACTICE_DRILL, practiceSet)
-        repo.saveModeSelection(com.example.domain.model.AssessmentMode.TOPIC_QUIZ, quizSet)
-        repo.saveModeSelection(com.example.domain.model.AssessmentMode.MOCK_EXAM, mockSet)
+        // Also verify legacy topic/domain IDs normalize seamlessly
+        repo.saveModeSelection(com.example.domain.model.AssessmentMode.PRACTICE_DRILL, setOf("top_ge_comm_lit", "top_pe_learning"))
+        repo.saveModeSelection(com.example.domain.model.AssessmentMode.TOPIC_QUIZ, setOf("dom_geography", "top_ge_ethics"))
+        repo.saveModeSelection(com.example.domain.model.AssessmentMode.MOCK_EXAM, setOf("top_ge_ph_history", "top_pe_assessment", "dom_philosophy"))
 
         val saved = repo.getSettingsOnce()
         assertEquals(practiceSet, repo.selectedAreaIdsForMode(saved, com.example.domain.model.AssessmentMode.PRACTICE_DRILL))

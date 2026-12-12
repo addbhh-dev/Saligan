@@ -8,7 +8,7 @@ object GenEdQuestionsPart3 {
         // Subject 7: The Contemporary World (top_ge_contemp_world) — 15 items
         Question(
             id = "q_ge_cw01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which two international financial institutions were established at the 1944 Bretton Woods Conference to stabilize global currencies and fund post-war reconstruction?",
             choices = listOf(
@@ -24,7 +24,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which five Southeast Asian countries signed the 1967 Bangkok Declaration founding ASEAN?",
             choices = listOf(
@@ -40,7 +40,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "In Manfred Steger's scholarship on globalization, 'globalism' refers primarily to:",
             choices = listOf(
@@ -56,7 +56,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "In Immanuel Wallerstein's World-Systems Theory, countries that supply cheap raw materials and low-wage labor to wealthy industrialized nations belong to the:",
             choices = listOf("Core", "Semi-periphery", "Periphery", "Hegemon"),
@@ -67,7 +67,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "How many United Nations Sustainable Development Goals (SDGs) comprise the 2030 Agenda for Sustainable Development?",
             choices = listOf("8", "12", "17", "25"),
@@ -78,7 +78,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which UN principal organ carries primary responsibility for maintaining international peace and security and includes five permanent veto-wielding members?",
             choices = listOf("UN General Assembly", "UN Security Council", "International Court of Justice", "Economic and Social Council"),
@@ -89,7 +89,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "When global brands like Jollibee or McDonald's adapt their menu items to fit local Filipino tastes (e.g., McSpaghetti or Chickenjoy rice meals), this demonstrates:",
             choices = listOf("Cultural homogenization", "Glocalization", "Autarky", "Protectionism"),
@@ -100,7 +100,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which sociological concept describes Saskia Sassen's observation of hubs like New York, London, and Tokyo functioning as command centers for global finance and producer services?",
             choices = listOf("Megalopolis decline", "Global City", "Rural-urban continuum", "Rentier state"),
@@ -111,7 +111,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "A major challenge of large-scale Overseas Filipino Worker (OFW) labor migration—when skilled nurses and engineers leave local communities permanently—is:",
             choices = listOf("Import substitution", "Brain drain", "Demographic dividend", "Tariff escalation"),
@@ -122,7 +122,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which international agreement adopted in 2015 commits nations to limit global average temperature rise well below 2°C above pre-industrial levels?",
             choices = listOf("Paris Agreement", "Maastricht Treaty", "Treaty of Westphalia", "Charter of San Francisco"),
@@ -133,7 +133,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "What historical 1648 peace settlement is widely cited as the foundation of modern state sovereignty and non-interference in domestic affairs?",
             choices = listOf("Congress of Vienna", "Peace of Westphalia", "Treaty of Versailles", "Yalta Conference"),
@@ -144,7 +144,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "The 2016 Arbitral Tribunal ruling under UNCLOS regarding the West Philippine Sea affirmed that:",
             choices = listOf(
@@ -160,7 +160,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "In demographic transition theory, a rapid drop in death rates while birth rates remain high characterizes which stage?",
             choices = listOf("Stage 1: Pre-industrial equilibrium", "Stage 2: Rapid population growth", "Stage 4: Low stationary", "Stage 5: Population contraction"),
@@ -171,7 +171,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "Which organization succeeded the General Agreement on Tariffs and Trade (GATT) in 1995 to administer multilateral trade rules and resolve trade disputes?",
             choices = listOf("World Trade Organization (WTO)", "Asia-Pacific Economic Cooperation (APEC)", "OECD", "G20"),
@@ -182,7 +182,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_cw15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_contemp_world",
             stem = "What does 'global citizenship' require beyond holding a passport?",
             choices = listOf(
@@ -200,7 +200,7 @@ object GenEdQuestionsPart3 {
         // Subject 8: Ethics & Values Education (top_ge_ethics) — 15 items
         Question(
             id = "q_ge_eth01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Why is an involuntary reflex—such as blinking when dust hits the eye—NOT judged morally in ethics?",
             choices = listOf(
@@ -216,7 +216,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "According to Aristotle's Nicomachean Ethics, moral virtue (such as courage) is cultivated as a habit lying at the:",
             choices = listOf(
@@ -232,7 +232,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Immanuel Kant's Categorical Imperative instructs moral agents to act only on maxims that:",
             choices = listOf(
@@ -248,7 +248,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Which normative theory judges an action right if it produces the greatest happiness (or net benefit) for the greatest number of people?",
             choices = listOf("Divine command theory", "Utilitarianism", "Ethical egoism", "Moral relativism"),
@@ -259,7 +259,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "In Lawrence Kohlberg's theory of moral development, a citizen who obeys traffic laws solely to avoid paying a fine is reasoning at which stage?",
             choices = listOf(
@@ -275,7 +275,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "What distinguishes cultural relativism from moral absolutism?",
             choices = listOf(
@@ -291,7 +291,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "In St. Thomas Aquinas's Natural Law ethics, what is the first and foundational precept of practical reason?",
             choices = listOf(
@@ -307,7 +307,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "In John Rawls's 'A Theory of Justice,' deciding fair social rules behind a 'Veil of Ignorance' ensures that policymakers:",
             choices = listOf(
@@ -323,7 +323,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Which Filipino value reflects deep inner sensitivity to others' dignity and mutual empathy—sometimes misinterpreted as mere conformity?",
             choices = listOf("Pakikipagkapwa / Pakikiramdam", "Ningas-kugon", "Mañana habit", "Crab mentality"),
@@ -334,7 +334,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "When two valid moral duties collide—for example, keeping a friend's secret versus protecting an innocent person from serious harm—you face a:",
             choices = listOf("Legal loophole", "Moral dilemma", "Hedonistic paradox", "Logical tautology"),
@@ -345,7 +345,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Under the principle of Double Effect, a foreseen harmful side effect may be morally permissible only if:",
             choices = listOf(
@@ -361,7 +361,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Which type of conscience accurately judges right from wrong based on sound moral principles and verified facts?",
             choices = listOf("Lax conscience", "Scrupulous conscience", "True/correct conscience", "Callous conscience"),
@@ -372,7 +372,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Why do professional teachers avoid accepting expensive gifts from parents in exchange for higher grades?",
             choices = listOf(
@@ -388,7 +388,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "In Carol Gilligan's feminist critique of Kohlberg, the 'Ethics of Care' emphasizes:",
             choices = listOf(
@@ -404,7 +404,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_eth15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_ethics",
             stem = "Practicing 'Eudaimonia' in Aristotelian ethics means living a life of:",
             choices = listOf(
@@ -422,7 +422,7 @@ object GenEdQuestionsPart3 {
         // Subject 9: Understanding the Self (top_ge_self) — 15 items
         Question(
             id = "q_ge_slf01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Which sociologist coined the 'Looking-Glass Self,' proposing that we form our self-concept by imagining how others perceive and judge us?",
             choices = listOf("Charles Horton Cooley", "Sigmund Freud", "John Locke", "B.F. Skinner"),
@@ -433,7 +433,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf02",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "In Rene Descartes's philosophical inquiry ('Cogito, ergo sum'), what forms the primary proof of the self's existence?",
             choices = listOf("Sensory illusions", "The act of thinking and doubting", "Political citizenship", "Physical height"),
@@ -444,7 +444,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Which humanist psychologist emphasized that psychological health grows when a person's 'Real Self' aligns closely with their 'Ideal Self' (congruence)?",
             choices = listOf("Carl Rogers", "Ivan Pavlov", "John Watson", "Raymond Cattell"),
@@ -455,7 +455,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf04",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "According to George Herbert Mead, which aspect of the self represents the spontaneous, creative, unsocialized agent before internalizing social expectations?",
             choices = listOf("The 'Me'", "The 'I'", "The Superego", "The Persona"),
@@ -466,7 +466,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf05",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "In Albert Bandura's social cognitive theory, a learner's confidence in their capacity to organize and execute actions needed to succeed on the BLEPT is called:",
             choices = listOf("Self-efficacy", "Learned helplessness", "Displacement", "Conformity"),
@@ -477,7 +477,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Which Filipino psychologist founded Sikolohiyang Pilipino and identified 'Kapwa' (shared identity with others) as the core of Filipino personhood?",
             choices = listOf("Virgilio Enriquez", "Jose Rizal", "Alfredo Lagmay", "Prospero Covar"),
@@ -488,7 +488,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf07",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "In Sigmund Freud's structural model of the psyche, which component mediates realistically between primitive Id impulses and moral Superego standards?",
             choices = listOf("Ego", "Libido", "Archetype", "Collective unconscious"),
@@ -499,7 +499,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Why did philosopher David Hume compare the mind to a 'theater' or 'bundle of perceptions'?",
             choices = listOf(
@@ -515,7 +515,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf09",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Practicing 'metacognition' while studying for a licensure exam involves:",
             choices = listOf(
@@ -531,7 +531,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "In Carol Dweck's research, a student who views academic setbacks as signals to refine effort and strategy holds a:",
             choices = listOf("Fixed mindset", "Growth mindset", "Fatalistic worldview", "External locus of control"),
@@ -542,7 +542,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf11",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "In William James's theory of the self, the 'Material Self' encompasses:",
             choices = listOf(
@@ -558,7 +558,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Which term describes the curated version of identity individuals project selectively across social media platforms (Russell Belk / Erving Goffman)?",
             choices = listOf("Digital / Extended Self", "Biological Determinism", "Animism", "Egalitarianism"),
@@ -569,7 +569,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf13",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "Viktor Frankl's 'Man's Search for Meaning' argues in Logotherapy that humans are fundamentally motivated by:",
             choices = listOf("The will to power", "The will to meaning and purpose", "Biological homeostasis alone", "Monetary accumulation"),
@@ -580,7 +580,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "According to Richard Lazarus and Susan Folkman, evaluating whether you have enough coping resources to handle a stressful board exam is called:",
             choices = listOf("Primary appraisal", "Secondary appraisal", "Sensory adaptation", "Habituation"),
@@ -591,7 +591,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_slf15",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_c",
             topicId = "top_ge_self",
             stem = "How do Eastern (e.g., Confucian/Taoist) concepts of the self typically differ from Western individualistic perspectives?",
             choices = listOf(
@@ -609,7 +609,7 @@ object GenEdQuestionsPart3 {
         // Subject 10: Art Appreciation & Life of Rizal (top_ge_art_rizal) — 15 items
         Question(
             id = "q_ge_art01",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "Which 1956 law authored by Sen. Claro M. Recto and Sen. Jose P. Laurel mandates all Philippine schools, colleges, and universities to teach courses on the life and works of Jose Rizal?",
             choices = listOf("RA 1425 (Rizal Law)", "RA 7836", "RA 9155", "RA 10533"),
@@ -620,8 +620,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art02",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Which monumental 1884 canvas by Juan Luna won a First Gold Medal at the Exposición Nacional de Bellas Artes in Madrid?",
             choices = listOf("Las Virgenes Cristianas Expuestas al Populacho", "Spoliarium", "Planting Rice", "The Parisian Life"),
             correctIndex = 1,
@@ -631,7 +631,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art03",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "In Rizal's essay 'The Indolence of the Filipinos' (Sobre la Indolencia de los Filipinos), what did he argue was the root cause of apparent Filipino sluggishness under Spain?",
             choices = listOf(
@@ -647,8 +647,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art04",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Which Filipino National Artist in Painting is celebrated for luminous rural landscapes and golden sunlight scenes such as 'Planting Rice'?",
             choices = listOf("Fernando Amorsolo", "Vicente Manansala", "Benedicto Cabrera", "Napoleon Abueva"),
             correctIndex = 0,
@@ -658,8 +658,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art05",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Which principle of art design refers to the focal point that draws the viewer's eye first through contrast in size, color, or placement?",
             choices = listOf("Emphasis", "Radial symmetry", "Hatching", "Perspective"),
             correctIndex = 0,
@@ -669,7 +669,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art06",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "Why did Jose Rizal annotate Antonio de Morga's 1609 book 'Sucesos de las Islas Filipinas' while in London?",
             choices = listOf(
@@ -685,8 +685,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art07",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Who is recognized as the 'Father of Modern Philippine Sculpture' and creator of the UP Oblation's successor modernist works like the 'Transfiguration' at Eternal Gardens?",
             choices = listOf("Guillermo Tolentino", "Napoleon Abueva", "Eduardo Castrillo", "Jose Joya"),
             correctIndex = 1,
@@ -696,7 +696,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art08",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "During his four-year exile in Dapitan (1892–1896), how did Jose Rizal serve the local community?",
             choices = listOf(
@@ -712,8 +712,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art09",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "In color theory, pairs located directly opposite one another on the color wheel (such as blue and orange or red and green) are called:",
             choices = listOf("Analogous colors", "Complementary colors", "Monochromatic tones", "Achromatic neutrals"),
             correctIndex = 1,
@@ -723,7 +723,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art10",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "Which civic organization did Jose Rizal establish in Tondo on July 3, 1892 to unite Filipinos for peaceful mutual aid, education, and economic self-reliance?",
             choices = listOf("Katipunan", "La Liga Filipina", "Circulo Hispano-Filipino", "Indios Bravos"),
@@ -734,8 +734,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art11",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "What indigenous Cordilleran gong ensemble and UNESCO-recognized Maranao percussion instrument exemplify pre-colonial Philippine musical heritage?",
             choices = listOf("Harpsichord and cello", "Gangsa (Cordillera) and Kulintang (Mindanao)", "Tuba and trumpet", "Pipe organ and harp"),
             correctIndex = 1,
@@ -745,7 +745,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art12",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "In 'El Filibusterismo,' why does Simoun's violent plot ultimately fail in the eyes of Padre Florentino?",
             choices = listOf(
@@ -761,8 +761,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art13",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Which Filipino cubist painter developed 'transparent cubism' depicting market vendors, Jeepneys, and Madonna of the Slums?",
             choices = listOf("Vicente Manansala", "Carlos 'Botong' Francisco", "Cesar Legaspi", "Hernando R. Ocampo"),
             correctIndex = 0,
@@ -772,7 +772,7 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art14",
-            domainId = "dom_gen_ed",
+            domainId = "dom_ge_b",
             topicId = "top_ge_art_rizal",
             stem = "In 'Mi Ultimo Adios' (My Last Farewell), written hours before his execution on December 30, 1896, Rizal expressed what central sentiment?",
             choices = listOf(
@@ -788,8 +788,8 @@ object GenEdQuestionsPart3 {
         ),
         Question(
             id = "q_ge_art15",
-            domainId = "dom_gen_ed",
-            topicId = "top_ge_art_rizal",
+            domainId = "dom_ge_c",
+            topicId = "top_ge_art_appreciation",
             stem = "Which T'boli traditional woven abaca textile from South Cotabato derives its intricate geometric patterns from sacred dreams bestowed by Fu Dalu?",
             choices = listOf("Inabel", "T'nalak", "Piña-seda", "Hablon"),
             correctIndex = 1,

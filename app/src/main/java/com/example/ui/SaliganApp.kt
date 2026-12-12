@@ -1,14 +1,20 @@
 package com.example.ui
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryBooks
@@ -18,6 +24,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -34,9 +41,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -48,12 +59,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.SaliganAppContainer
+import com.example.domain.model.AssessmentMode
 import com.example.ui.components.saliganBaseBackground
 import com.example.ui.screens.AssessmentResultScreen
 import com.example.ui.screens.AssessmentSessionScreen
+import com.example.ui.screens.BankAuditScreen
 import com.example.ui.screens.CoverageStatsScreen
 import com.example.ui.screens.CustomContentScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.ItemAnalysisScreen
 import com.example.ui.screens.LinkedWebViewScreen
 import com.example.ui.screens.PracticeHubScreen
 import com.example.ui.screens.SettingsBottomSheet
@@ -61,8 +75,10 @@ import com.example.ui.screens.SourcesScreen
 import com.example.ui.screens.SyllabusScreen
 import com.example.ui.screens.TopicDetailScreen
 import com.example.ui.viewmodel.AssessmentViewModel
+import com.example.ui.viewmodel.BankAuditViewModel
 import com.example.ui.viewmodel.CustomContentViewModel
 import com.example.ui.viewmodel.HomeViewModel
+import com.example.ui.viewmodel.ItemAnalysisViewModel
 import com.example.ui.viewmodel.LibraryTab
 import com.example.ui.viewmodel.SaliganViewModelFactory
 import com.example.ui.viewmodel.SettingsViewModel
@@ -76,6 +92,8 @@ object SaliganRoutes {
     const val PRACTICE = "practice"
     const val SOURCES = "sources"
     const val COVERAGE_STATS = "coverage_stats"
+    const val BANK_AUDIT = "bank_audit"
+    const val ITEM_ANALYSIS = "item_analysis"
     const val CUSTOM_CONTENT = "custom_content"
     const val TOPIC_DETAIL = "topic/{topicId}"
     const val SESSION = "session"
@@ -137,16 +155,26 @@ fun SaliganApp(container: SaliganAppContainer) {
     val sourcesViewModel: SourcesViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
     val customContentViewModel: CustomContentViewModel = viewModel(factory = factory)
+    val bankAuditViewModel: BankAuditViewModel = viewModel(factory = factory)
+    val itemAnalysisViewModel: ItemAnalysisViewModel = viewModel(factory = factory)
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val showTopLevelChrome = currentRoute in topLevelDestinations.map { it.route }
+    var showTopLevelChrome = currentRoute in topLevelDestinations.map { it.route }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         container.repository.syncCustomContentCache()
+        kotlinx.coroutines.delay(800)
+        isLoading = false
+    }
+
+    if (isLoading) {
+        StartupLoadingScreen()
+        return
     }
 
     val sessionState by assessmentViewModel.sessionState.collectAsStateWithLifecycle()
@@ -366,6 +394,65 @@ fun SaliganApp(container: SaliganAppContainer) {
                             },
                             onOpenAttemptResult = { attemptId ->
                                 navController.navigate(SaliganRoutes.result(attemptId))
+                            },
+                            onOpenBankAudit = {
+                                navController.navigate(SaliganRoutes.BANK_AUDIT)
+                            },
+                            onOpenItemAnalysis = {
+                                navController.navigate(SaliganRoutes.ITEM_ANALYSIS)
+                            }
+                        )
+                    }
+
+                    composable(SaliganRoutes.ITEM_ANALYSIS) {
+                        val analysisState by itemAnalysisViewModel.uiState.collectAsStateWithLifecycle()
+                        ItemAnalysisScreen(
+                            state = analysisState,
+                            onBack = { navController.popBackStack() },
+                            onSetModeFilter = itemAnalysisViewModel::setModeFilter,
+                            onSetTimeFilter = itemAnalysisViewModel::setTimeFilter,
+                            onSetSearchQuery = itemAnalysisViewModel::setSearchQuery,
+                            onSetFlagFilter = itemAnalysisViewModel::setFlagFilter,
+                            onSetSortOption = itemAnalysisViewModel::setSortOption,
+                            onSetActiveTab = itemAnalysisViewModel::setActiveTab,
+                            onOpenItemDetail = itemAnalysisViewModel::openItemDetail,
+                            onDismissItemDetail = itemAnalysisViewModel::dismissItemDetail,
+                            onToggleBookmark = itemAnalysisViewModel::toggleBookmark,
+                            onEditQuestion = { entity ->
+                                customContentViewModel.editQuestion(entity)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onDrillTopic = { domainId, topicId ->
+                                assessmentViewModel.startPracticeDrill(
+                                    domainId = domainId,
+                                    topicId = topicId,
+                                    itemCount = 15
+                                )
+                                navController.navigate(SaliganRoutes.SESSION)
+                            },
+                            onStartDrill = {
+                                assessmentViewModel.startPracticeDrill(itemCount = 15)
+                                navController.navigate(SaliganRoutes.SESSION)
+                            }
+                        )
+                    }
+
+                    composable(SaliganRoutes.BANK_AUDIT) {
+                        val auditState by bankAuditViewModel.uiState.collectAsStateWithLifecycle()
+                        BankAuditScreen(
+                            state = auditState,
+                            onBack = { navController.popBackStack() },
+                            onToggleWarningCategory = bankAuditViewModel::toggleWarningCategory,
+                            onSelectComponentFilter = bankAuditViewModel::selectComponentFilter,
+                            onOpenFlaggedItem = bankAuditViewModel::openFlaggedItem,
+                            onDismissFlaggedItem = bankAuditViewModel::dismissFlaggedItem,
+                            onEditImportedQuestion = { entity ->
+                                customContentViewModel.editQuestion(entity)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
+                            },
+                            onCloneBuiltInQuestion = { question ->
+                                customContentViewModel.cloneBuiltInQuestion(question)
+                                navController.navigate(SaliganRoutes.CUSTOM_CONTENT)
                             }
                         )
                     }
@@ -409,12 +496,17 @@ fun SaliganApp(container: SaliganAppContainer) {
                         val attempt by assessmentViewModel.observeAttemptById(attemptId)
                             .collectAsStateWithLifecycle(initialValue = null)
                         val hubState by assessmentViewModel.hubState.collectAsStateWithLifecycle()
+                        val weightedSummary = remember(attempt) {
+                            attempt?.takeIf { it.mode == AssessmentMode.MOCK_EXAM }
+                                ?.let { assessmentViewModel.computeMockWeightedSummary(it) }
+                        }
 
                         AssessmentResultScreen(
                             attempt = attempt,
                             questionStats = hubState.questionStats,
                             onToggleBookmark = assessmentViewModel::toggleBookmarkById,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            weightedSummary = weightedSummary
                         )
                     }
 
@@ -523,5 +615,47 @@ fun SaliganApp(container: SaliganAppContainer) {
                 sourcesViewModel.inspectContentJson(rawJson, fileName)
             }
         )
+    }
+}
+
+@Composable
+fun StartupLoadingScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF000000),
+                        Color(0xFF2B2F36),
+                        Color(0xFF1B3B73)
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Saligan",
+                style = MaterialTheme.typography.displaySmall,
+                color = com.example.ui.theme.SoftWhiteText,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "BLEPT Professional Reviewer",
+                style = MaterialTheme.typography.titleMedium,
+                color = com.example.ui.theme.MutedBlueGray
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            CircularProgressIndicator(
+                color = com.example.ui.theme.PastelBluePrimary,
+                modifier = Modifier.size(48.dp),
+                strokeWidth = 4.dp
+            )
+        }
     }
 }

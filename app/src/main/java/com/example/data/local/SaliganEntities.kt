@@ -47,6 +47,7 @@ data class ExamAttemptEntity(
 data class AppSettingsEntity(
     @PrimaryKey val id: Int = 1,
     val themePreference: String = "DARK",
+    val textSizePreference: String = "MEDIUM",
     val expandedSettingsSections: String = "TABLE_OF_SPECIFICATIONS",
     val lastOpenedAt: Long = System.currentTimeMillis(),
     val lastActivityType: String = "",
@@ -140,7 +141,8 @@ data class ImportedLessonEntity(
     val keyTermsJson: String,
     val boardTipsJson: String,
     val estimatedMinutes: Int = 10,
-    val importedAt: Long = System.currentTimeMillis()
+    val importedAt: Long = System.currentTimeMillis(),
+    val richContentJson: String = ""
 )
 
 @Entity(tableName = "imported_questions")
@@ -157,7 +159,10 @@ data class ImportedQuestionEntity(
     val rationale: String,
     val difficulty: String = "INTERMEDIATE",
     val referenceHint: String = "",
-    val importedAt: Long = System.currentTimeMillis()
+    val importedAt: Long = System.currentTimeMillis(),
+    val competencyCode: String = "",
+    val cognitiveLevel: String = "UNTAGGED",
+    val reviewStatus: String = "APPROVED"
 )
 
 

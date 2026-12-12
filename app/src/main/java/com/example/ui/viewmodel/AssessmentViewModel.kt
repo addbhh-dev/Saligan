@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 data class AssessmentHubUiState(
     val domains: List<SyllabusDomain> = emptyList(),
@@ -45,6 +46,7 @@ data class ActiveSessionUiState(
     val mode: AssessmentMode = AssessmentMode.PRACTICE_DRILL,
     val title: String = "",
     val questions: List<Question> = emptyList(),
+    val shuffledChoiceIndicesByQuestionId: Map<String, List<Int>> = emptyMap(),
     val currentIndex: Int = 0,
     val selectedAnswers: Map<String, Int> = emptyMap(),
     val revealedQuestionIds: Set<String> = emptySet(),
@@ -59,9 +61,21 @@ data class ActiveSessionUiState(
 ) {
     val currentQuestion: Question?
         get() = questions.getOrNull(currentIndex)
+
+    fun displayOrderFor(question: Question): List<Int> {
+        val mapped = shuffledChoiceIndicesByQuestionId[question.id]
+        return if (mapped != null && mapped.size == question.choices.size) {
+            mapped
+        } else {
+            question.choices.indices.toList()
+        }
+    }
 }
 
-class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel() {
+class AssessmentViewModel(
+    private val repository: SaliganRepository,
+    private val random: Random = Random.Default
+) : ViewModel() {
 
     val hubState: StateFlow<AssessmentHubUiState> = combine(
         repository.observeQuestionStatsMap(),
@@ -94,6 +108,9 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
     private var timerJob: Job? = null
 
     fun observeAttemptById(attemptId: Long) = repository.observeExamAttemptById(attemptId)
+
+    fun computeMockWeightedSummary(attempt: ExamAttemptSummary) =
+        repository.computeMockWeightedSummary(attempt)
 
     fun toggleComponentAll(mode: AssessmentMode, component: BleptComponent) {
         val componentIds = SaliganContentCatalog.subjectAreasForComponent(component).map { it.id }.toSet()
@@ -248,13 +265,10 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
         targetCount: Int,
         selectedAreaIds: Set<String>
     ): List<Question> {
-        val effectivePool = if (selectedAreaIds.isEmpty()) {
-            repository.allQuestions
-        } else {
-            SaliganContentCatalog.questionsForSelectedAreaIds(selectedAreaIds)
-                .ifEmpty { repository.allQuestions }
-        }
+        val effectivePool = SaliganContentCatalog.questionsForMockExamPool(selectedAreaIds)
         val actualTarget = targetCount.coerceAtMost(effectivePool.size)
+        if (actualTarget <= 0) return emptyList()
+
         val chosen = mutableListOf<Question>()
         val usedIds = mutableSetOf<String>()
 
@@ -262,47 +276,88 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
             SaliganContentCatalog.tosSubjectAreas
         } else {
             SaliganContentCatalog.tosSubjectAreas.filter { it.id in selectedAreaIds }
+                .ifEmpty { SaliganContentCatalog.tosSubjectAreas }
         }
 
         val activeComponents = areas.map { it.component }.distinct()
         val totalComponentShare = activeComponents.sumOf { it.examSharePercent }.coerceAtLeast(1)
 
+        // Allocate component quotas proportionally to examSharePercent (sum == actualTarget)
+        val rawCompQuotas = activeComponents.associateWith { comp ->
+            (comp.examSharePercent.toDouble() / totalComponentShare) * actualTarget
+        }
+        val compQuotas = activeComponents.associateWith { comp ->
+            rawCompQuotas.getValue(comp).toInt()
+        }.toMutableMap()
+        var compRemainder = actualTarget - compQuotas.values.sum()
+        val compSortedByFrac = activeComponents.sortedByDescending { comp ->
+            rawCompQuotas.getValue(comp) - compQuotas.getValue(comp)
+        }
+        for (comp in compSortedByFrac) {
+            if (compRemainder <= 0) break
+            compQuotas[comp] = compQuotas.getValue(comp) + 1
+            compRemainder--
+        }
+
         for (component in activeComponents) {
-            val compQuota = ((component.examSharePercent.toDouble() / totalComponentShare) * actualTarget)
-                .toInt()
-                .coerceAtLeast(1)
+            val compQuota = compQuotas.getValue(component)
+            if (compQuota <= 0) continue
+
             val compAreas = areas.filter { it.component == component }
-            if (component == BleptComponent.SOCIAL_STUDIES) {
-                val totalDomainWeight = compAreas.sumOf {
-                    SaliganContentCatalog.findDomain(it.domainId)?.tosWeightPercent ?: 10
-                }.coerceAtLeast(1)
-                for (area in compAreas) {
-                    val weight = SaliganContentCatalog.findDomain(area.domainId)?.tosWeightPercent ?: 10
-                    val domainQuota = ((weight.toDouble() / totalDomainWeight) * compQuota).toInt().coerceAtLeast(1)
-                    val picked = SaliganContentCatalog.questionsForSubjectArea(area)
-                        .filterNot { it.id in usedIds }
-                        .shuffled()
-                        .take(domainQuota)
-                    picked.forEach { q ->
-                        if (chosen.size < actualTarget) {
-                            chosen.add(q)
-                            usedIds.add(q.id)
-                        }
+            val totalDomainWeight = compAreas.sumOf {
+                SaliganContentCatalog.findDomain(it.domainId)?.tosWeightPercent ?: 10
+            }.coerceAtLeast(1)
+
+            val rawAreaQuotas = compAreas.associateWith { area ->
+                val w = SaliganContentCatalog.findDomain(area.domainId)?.tosWeightPercent ?: 10
+                (w.toDouble() / totalDomainWeight) * compQuota
+            }
+            val areaQuotas = compAreas.associateWith { area ->
+                rawAreaQuotas.getValue(area).toInt()
+            }.toMutableMap()
+            var areaRemainder = compQuota - areaQuotas.values.sum()
+            val areaSortedByFrac = compAreas.sortedByDescending { area ->
+                rawAreaQuotas.getValue(area) - areaQuotas.getValue(area)
+            }
+            for (area in areaSortedByFrac) {
+                if (areaRemainder <= 0) break
+                areaQuotas[area] = areaQuotas.getValue(area) + 1
+                areaRemainder--
+            }
+
+            var pickedInComponent = 0
+            for (area in compAreas) {
+                val domainQuota = areaQuotas.getValue(area)
+                if (domainQuota <= 0) continue
+                val picked = SaliganContentCatalog.questionsForSubjectArea(area)
+                    .filterNot { SaliganContentCatalog.isSupplementaryTopic(it.topicId) }
+                    .filterNot { it.id in usedIds }
+                    .shuffled(random)
+                    .take(domainQuota)
+                picked.forEach { q ->
+                    if (chosen.size < actualTarget) {
+                        chosen.add(q)
+                        usedIds.add(q.id)
+                        pickedInComponent++
                     }
                 }
-            } else {
-                val perAreaQuota = (compQuota / compAreas.size.coerceAtLeast(1)).coerceAtLeast(1)
-                for (area in compAreas.shuffled()) {
-                    val picked = SaliganContentCatalog.questionsForSubjectArea(area)
-                        .filterNot { it.id in usedIds }
-                        .shuffled()
-                        .take(perAreaQuota)
-                    picked.forEach { q ->
-                        if (chosen.size < actualTarget) {
-                            chosen.add(q)
-                            usedIds.add(q.id)
-                        }
+            }
+
+            // Backfill component shortfall (e.g., PE-E or SS-A empty domains) within the same component
+            val compShortfall = (compQuota - pickedInComponent).coerceAtMost(actualTarget - chosen.size)
+            if (compShortfall > 0) {
+                val sameComponentExtras = effectivePool
+                    .filter { q ->
+                        q.id !in usedIds &&
+                            SaliganContentCatalog.findDomain(
+                                SaliganContentCatalog.resolveDomainId(q.domainId, q.topicId)
+                            )?.component == component
                     }
+                    .shuffled(random)
+                    .take(compShortfall)
+                sameComponentExtras.forEach { q ->
+                    chosen.add(q)
+                    usedIds.add(q.id)
                 }
             }
         }
@@ -310,12 +365,12 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
         if (chosen.size < actualTarget) {
             val remaining = effectivePool
                 .filterNot { it.id in usedIds }
-                .shuffled()
+                .shuffled(random)
                 .take(actualTarget - chosen.size)
             chosen.addAll(remaining)
         }
 
-        return chosen.take(actualTarget).shuffled()
+        return chosen.take(actualTarget).shuffled(random)
     }
 
     private fun startSession(
@@ -329,12 +384,16 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
             .filterValues { it.isBookmarked }
             .keys
 
+        val shuffledChoicesMap = questions.associate { q ->
+            q.id to q.choices.indices.toList().shuffled(random)
+        }
         val totalSeconds = durationMinutes?.times(60)
         _sessionState.value = ActiveSessionUiState(
             isActive = true,
             mode = mode,
             title = title,
             questions = questions,
+            shuffledChoiceIndicesByQuestionId = shuffledChoicesMap,
             currentIndex = 0,
             selectedAnswers = emptyMap(),
             revealedQuestionIds = emptySet(),
@@ -378,16 +437,19 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
         }
     }
 
-    fun selectAnswer(questionId: String, choiceIndex: Int) {
+    fun selectAnswer(questionId: String, displayChoiceIndex: Int) {
         val current = _sessionState.value
         val question = current.questions.firstOrNull { it.id == questionId } ?: return
+        val displayOrder = current.displayOrderFor(question)
+        val originalIndex = displayOrder.getOrElse(displayChoiceIndex) { displayChoiceIndex }
+        if (originalIndex !in question.choices.indices) return
 
         if (current.mode == AssessmentMode.PRACTICE_DRILL) {
             if (questionId in current.revealedQuestionIds) return
-            val isCorrect = choiceIndex == question.correctIndex
+            val isCorrect = originalIndex == question.correctIndex
             _sessionState.update { state ->
                 state.copy(
-                    selectedAnswers = state.selectedAnswers + (questionId to choiceIndex),
+                    selectedAnswers = state.selectedAnswers + (questionId to originalIndex),
                     revealedQuestionIds = state.revealedQuestionIds + questionId,
                     drillStreak = if (isCorrect) state.drillStreak + 1 else 0
                 )
@@ -397,7 +459,7 @@ class AssessmentViewModel(private val repository: SaliganRepository) : ViewModel
             }
         } else {
             _sessionState.update { state ->
-                state.copy(selectedAnswers = state.selectedAnswers + (questionId to choiceIndex))
+                state.copy(selectedAnswers = state.selectedAnswers + (questionId to originalIndex))
             }
         }
     }

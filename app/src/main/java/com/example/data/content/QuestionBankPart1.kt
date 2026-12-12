@@ -8,7 +8,7 @@ object QuestionBankPart1 {
         // Domain 1: Foundations & Pedagogy (12 questions)
         Question(
             id = "q001",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_nature",
             stem = "According to the National Council for the Social Studies (NCSS) and the Philippine Araling Panlipunan framework, what is the overarching goal of Social Studies education?",
             choices = listOf(
@@ -24,7 +24,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q002",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_nature",
             stem = "Teacher Lorna designs a Grade 10 unit where students investigate plastic waste ordinances in their barangay, weigh competing stakeholder arguments, and propose a local policy. Which Social Studies tradition does this best exemplify?",
             choices = listOf(
@@ -40,7 +40,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q003",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_nature",
             stem = "Which curriculum design principle in the Philippine K to 12 Araling Panlipunan curriculum explains why concepts of 'rights and citizenship' appear in Grade 4, Grade 8, and Grade 10 with increasing analytical depth?",
             choices = listOf(
@@ -56,7 +56,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q004",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_h",
             topicId = "top_fnd_research",
             stem = "A historian examines a 19th-century revolutionary letter and checks whether the paper watermark and iron-gall ink match the year 1897. Which step of historical criticism is being performed?",
             choices = listOf(
@@ -72,7 +72,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q005",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_h",
             topicId = "top_fnd_research",
             stem = "When William Henry Scott examined the supposed 'Code of Kalantiaw' and found references to Spanish-era terms and an author who could not have existed in 1433, he demonstrated:",
             choices = listOf(
@@ -88,7 +88,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q006",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_h",
             topicId = "top_fnd_research",
             stem = "Which of the following is classified as a PRIMARY historical source for studying the 1898 Malolos Congress?",
             choices = listOf(
@@ -104,7 +104,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q007",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_h",
             topicId = "top_fnd_research",
             stem = "A researcher lives for six months in an upland farming community to understand how indigenous rituals guide watershed conservation. Which qualitative research design is most appropriate?",
             choices = listOf(
@@ -120,7 +120,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q008",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_h",
             topicId = "top_fnd_research",
             stem = "Why do social science researchers use methodological triangulation (combining interviews, census data, and archival records)?",
             choices = listOf(
@@ -136,7 +136,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q009",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_pedagogy",
             stem = "In Oliver and Shaver's Jurisprudential Inquiry Model, students examine a controversial public issue primarily by:",
             choices = listOf(
@@ -152,7 +152,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q010",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_pedagogy",
             stem = "Which graphic organizer is BEST suited when an Araling Panlipunan teacher wants Grade 9 students to trace multiple root causes leading to the 1997 Asian Financial Crisis?",
             choices = listOf(
@@ -168,7 +168,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q011",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_pedagogy",
             stem = "To assess students' ability to construct evidence-based historical arguments rather than recall isolated trivia, which assessment tool is MOST authentic?",
             choices = listOf(
@@ -184,7 +184,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q012",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             topicId = "top_fnd_nature",
             stem = "Which of the seven Araling Panlipunan core themes specifically focuses on scarcity, production, distribution, and sustainable resource consumption?",
             choices = listOf(
@@ -202,7 +202,7 @@ object QuestionBankPart1 {
         // Domain 2: Philippine History, Government & Constitution (24 questions)
         Question(
             id = "q013",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_precolonial",
             stem = "What makes the Laguna Copperplate Inscription (dated 900 CE / Saka 822) historically significant to pre-colonial Philippine historiography?",
             choices = listOf(
@@ -218,7 +218,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q014",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_precolonial",
             stem = "In pre-colonial Tagalog society, how did an 'aliping namamahay' differ from an 'aliping saguiguilid'?",
             choices = listOf(
@@ -234,7 +234,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q015",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_precolonial",
             stem = "Who founded the Sultanate of Sulu around 1450 CE and instituted Islamic political governance supported by the Ruma Bichara?",
             choices = listOf(
@@ -250,7 +250,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q016",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_precolonial",
             stem = "In early Visayan and Tagalog communities, who served primarily as spiritual leaders, healers, and custodians of oral history?",
             choices = listOf(
@@ -266,7 +266,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q017",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "What was the primary administrative purpose of the Spanish policy of 'reduccion' in the Philippine islands?",
             choices = listOf(
@@ -282,7 +282,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q018",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "During the Spanish colonial era, what payment exempted a male Filipino from the 40-day forced labor known as 'polo y servicio'?",
             choices = listOf(
@@ -298,7 +298,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q019",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "How did the Propaganda Movement (1880s–1895) fundamentally differ from the Katipunan (KKK) founded in 1892?",
             choices = listOf(
@@ -314,7 +314,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q020",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "Who served as the first editor of 'La Solidaridad' when it was founded in Barcelona on February 15, 1889?",
             choices = listOf(
@@ -330,7 +330,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q021",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "Which revolutionary figure authored 'El Verdadero Decalogo' (The True Decalogue) and served as Emilio Aguinaldo's chief political adviser?",
             choices = listOf(
@@ -346,7 +346,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q022",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_spanish_rev",
             stem = "Which key feature distinguished the 1899 Malolos Constitution drafted primarily by Felipe Calderon?",
             choices = listOf(
@@ -362,7 +362,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q023",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "Which 1916 United States statute first formally pledged Philippine independence 'as soon as a stable government can be established therein' and created an all-Filipino Senate?",
             choices = listOf(
@@ -378,7 +378,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q024",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "Who presided over the 1934–1935 Constitutional Convention that drafted the 1935 Philippine Constitution for the Commonwealth?",
             choices = listOf(
@@ -394,7 +394,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q025",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "Which post-war Philippine President issued Proclamation No. 28 moving the official celebration of Philippine Independence Day from July 4 to June 12?",
             choices = listOf(
@@ -410,7 +410,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q026",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "What controversial provision of the 1946 Bell Trade Act required amending the 1935 Philippine Constitution before full US war rehabilitation funds were released?",
             choices = listOf(
@@ -426,7 +426,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q027",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "Which anti-Japanese guerrilla movement in Central Luzon later waged an agrarian rebellion against the post-war Third Republic under Luis Taruc?",
             choices = listOf(
@@ -442,7 +442,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q028",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Under Article III, Section 12 of the 1987 Philippine Constitution, what right MUST be afforded to any person under custodial investigation?",
             choices = listOf(
@@ -458,7 +458,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q029",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Which inherent power of the State enables the government to take private property for public infrastructure, provided just compensation is paid?",
             choices = listOf(
@@ -474,7 +474,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q030",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "In the Philippine impeachment process under the 1987 Constitution, which chamber holds the exclusive power to initiate cases and which chamber has the sole power to try and decide them?",
             choices = listOf(
@@ -490,7 +490,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q031",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Which judicial remedy developed by the Supreme Court protects a person's right to life, liberty, and security against unlawful acts or omissions such as enforced disappearances?",
             choices = listOf(
@@ -506,7 +506,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q032",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Which three agencies are designated as independent Constitutional Commissions under Article IX of the 1987 Constitution?",
             choices = listOf(
@@ -522,7 +522,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q033",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "What major governance reform did Republic Act No. 7160 (Local Government Code of 1991) introduce?",
             choices = listOf(
@@ -538,7 +538,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q034",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Under the 1987 Constitution, what percentage of the total membership of the House of Representatives is allocated to party-list representatives?",
             choices = listOf(
@@ -554,7 +554,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q035",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             topicId = "top_ph_consti",
             stem = "Which landmark 1988 statute enacted during President Corazon Aquino's administration mandated land redistribution across both public and private agricultural lands?",
             choices = listOf(
@@ -570,7 +570,7 @@ object QuestionBankPart1 {
         ),
         Question(
             id = "q036",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             topicId = "top_ph_modern",
             stem = "Who served as President of the 1986 Constitutional Commission that drafted the 1987 Philippine Constitution?",
             choices = listOf(

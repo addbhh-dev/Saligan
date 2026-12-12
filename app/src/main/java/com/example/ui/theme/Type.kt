@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -116,3 +117,30 @@ val SaliganTypography = Typography(
         letterSpacing = 0.4.sp
     )
 )
+
+@Composable
+fun rememberScaledTypography(pref: TextSizePreference): Typography {
+    val factor = pref.scaleFactor
+    fun scaleStyle(style: TextStyle): TextStyle {
+        return style.copy(
+            fontSize = (style.fontSize.value * factor).sp,
+            lineHeight = (style.lineHeight.value * factor).sp
+        )
+    }
+
+    return Typography(
+        displaySmall = scaleStyle(SaliganTypography.displaySmall),
+        headlineLarge = scaleStyle(SaliganTypography.headlineLarge),
+        headlineMedium = scaleStyle(SaliganTypography.headlineMedium),
+        headlineSmall = scaleStyle(SaliganTypography.headlineSmall),
+        titleLarge = scaleStyle(SaliganTypography.titleLarge),
+        titleMedium = scaleStyle(SaliganTypography.titleMedium),
+        titleSmall = scaleStyle(SaliganTypography.titleSmall),
+        bodyLarge = scaleStyle(SaliganTypography.bodyLarge),
+        bodyMedium = scaleStyle(SaliganTypography.bodyMedium),
+        bodySmall = scaleStyle(SaliganTypography.bodySmall),
+        labelLarge = scaleStyle(SaliganTypography.labelLarge),
+        labelMedium = scaleStyle(SaliganTypography.labelMedium),
+        labelSmall = scaleStyle(SaliganTypography.labelSmall)
+    )
+}

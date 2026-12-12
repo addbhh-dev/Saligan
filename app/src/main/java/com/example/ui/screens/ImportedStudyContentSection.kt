@@ -44,9 +44,12 @@ import androidx.compose.ui.unit.dp
 import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.ImportedLessonEntity
 import com.example.data.local.ImportedQuestionEntity
+import com.example.domain.importer.CustomContentCodec
 import com.example.domain.importer.SaliganContentImporter
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.QuestionDifficulty
+import com.example.domain.model.ReviewStatus
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.viewmodel.ImportedContentDeleteTarget
@@ -327,6 +330,15 @@ fun ImportedQuestionContentCard(
     val choicesCount = remember(question.choicesJson) {
         SaliganContentImporter.deserializeStringList(question.choicesJson).size
     }
+    val cognitiveLevel = remember(question.cognitiveLevel) {
+        CustomContentCodec.normalizeCognitiveLevel(question.cognitiveLevel)
+    }
+    val reviewStatus = remember(question.reviewStatus) {
+        CustomContentCodec.normalizeReviewStatus(question.reviewStatus)
+    }
+    val competencyCode = remember(question.competencyCode) {
+        CustomContentCodec.normalizeCompetencyCode(question.competencyCode)
+    }
 
     Card(
         shape = MaterialTheme.shapes.large,
@@ -361,6 +373,28 @@ fun ImportedQuestionContentCard(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (cognitiveLevel != CognitiveLevel.UNTAGGED) {
+                    SaliganPillBadge(
+                        text = cognitiveLevel.label,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                if (competencyCode.isNotBlank()) {
+                    SaliganPillBadge(
+                        text = competencyCode,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        monospace = true
+                    )
+                }
+                if (reviewStatus != ReviewStatus.APPROVED) {
+                    SaliganPillBadge(
+                        text = reviewStatus.label,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
 
             Text(

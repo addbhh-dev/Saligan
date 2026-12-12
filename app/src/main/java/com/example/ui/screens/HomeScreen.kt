@@ -347,7 +347,7 @@ private fun WeakAreasCard(
 
             if (weakAreas.isEmpty()) {
                 Text(
-                    text = "All Social Studies domains are at or above 75% readiness.",
+                    text = "All BLEPT domains are at or above 75% readiness.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -379,7 +379,7 @@ private fun WeakAreasCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${item.domain.code} • ${item.domain.tosWeightPercent}% of Specialization • ${item.examSharePercent}% of BLEPT",
+                                text = "${item.domain.code} • ${item.domain.tosWeightPercent}% of ${item.domain.component.shortTitle} • ${item.examSharePercent}% of BLEPT",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = domainPalette.chipText
                             )

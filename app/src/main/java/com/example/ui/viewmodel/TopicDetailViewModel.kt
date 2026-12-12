@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.TopicProgressEntity
 import com.example.data.repository.SaliganRepository
+import com.example.domain.model.Question
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,8 @@ data class TopicDetailUiState(
     val topic: SyllabusTopic? = null,
     val domain: SyllabusDomain? = null,
     val progress: TopicProgressEntity? = null,
-    val questionCountForTopic: Int = 0
+    val questionCountForTopic: Int = 0,
+    val checkQuestionsForTopic: List<Question> = emptyList()
 )
 
 class TopicDetailViewModel(private val repository: SaliganRepository) : ViewModel() {
@@ -39,12 +41,13 @@ class TopicDetailViewModel(private val repository: SaliganRepository) : ViewMode
                 ) { progress, _ ->
                     val topic = SaliganContentCatalog.findTopic(topicId)
                     val domain = topic?.let { SaliganContentCatalog.findDomain(it.domainId) }
-                    val questionCount = SaliganContentCatalog.questionsForTopic(topicId).size
+                    val questions = SaliganContentCatalog.questionsForTopic(topicId)
                     TopicDetailUiState(
                         topic = topic,
                         domain = domain,
                         progress = progress,
-                        questionCountForTopic = questionCount
+                        questionCountForTopic = questions.size,
+                        checkQuestionsForTopic = questions
                     )
                 }
             }

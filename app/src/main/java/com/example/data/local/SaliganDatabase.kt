@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ImportedLessonEntity::class,
         ImportedQuestionEntity::class
     ],
-    version = 5,
+    version = 8,
     exportSchema = false
 )
 abstract class SaliganDatabase : RoomDatabase() {
@@ -156,6 +156,26 @@ abstract class SaliganDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `imported_questions` ADD COLUMN `competencyCode` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `imported_questions` ADD COLUMN `cognitiveLevel` TEXT NOT NULL DEFAULT 'UNTAGGED'")
+                db.execSQL("ALTER TABLE `imported_questions` ADD COLUMN `reviewStatus` TEXT NOT NULL DEFAULT 'APPROVED'")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `app_settings` ADD COLUMN `textSizePreference` TEXT NOT NULL DEFAULT 'MEDIUM'")
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `imported_lessons` ADD COLUMN `richContentJson` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var instance: SaliganDatabase? = null
 
@@ -166,7 +186,7 @@ abstract class SaliganDatabase : RoomDatabase() {
                     SaliganDatabase::class.java,
                     "saligan_offline.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { instance = it }
             }

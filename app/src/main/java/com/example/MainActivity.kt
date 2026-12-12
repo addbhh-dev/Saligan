@@ -12,6 +12,7 @@ import com.example.data.local.AppSettingsEntity
 import com.example.notifications.InactivityReminderScheduler
 import com.example.ui.SaliganApp
 import com.example.ui.theme.SaliganTheme
+import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.launch
 
@@ -28,8 +29,13 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = AppSettingsEntity())
             val themePref = runCatching { ThemePreference.valueOf(settings.themePreference) }
                 .getOrDefault(ThemePreference.DARK)
+            val textSizePref = runCatching { TextSizePreference.valueOf(settings.textSizePreference) }
+                .getOrDefault(TextSizePreference.MEDIUM)
 
-            SaliganTheme(themePreference = themePref) {
+            SaliganTheme(
+                themePreference = themePref,
+                textSizePreference = textSizePref
+            ) {
                 SaliganApp(container = appContainer)
             }
         }

@@ -27,9 +27,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
@@ -95,6 +97,8 @@ fun PracticeHubScreen(
     onStartQuiz: (selectedAreaIds: Set<String>, itemCount: Int) -> Unit,
     onStartMockExam: (preset: MockExamPreset, selectedAreaIds: Set<String>) -> Unit,
     onOpenAttemptResult: (Long) -> Unit,
+    onOpenBankAudit: () -> Unit,
+    onOpenItemAnalysis: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var activeMode by remember { mutableStateOf(AssessmentMode.PRACTICE_DRILL) }
@@ -132,17 +136,68 @@ fun PracticeHubScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Assessment Studio",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Select subjects from each BLEPT component across Practice, Quiz, and Mock Exam modes",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Assessment Studio",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Select subjects from each BLEPT component across Practice, Quiz, and Mock Exam modes",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onOpenItemAnalysis,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("practice_item_analysis_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Analytics,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Item analysis", maxLines = 1)
+                        }
+
+                        OutlinedButton(
+                            onClick = onOpenBankAudit,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("practice_bank_audit_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.FactCheck,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Bank audit", maxLines = 1)
+                        }
+                    }
                 }
             }
 
@@ -350,11 +405,7 @@ private fun ComponentSelectorCard(
     }
     val selectionFraction = if (areas.isEmpty()) 0f else selectedAreasInComp.toFloat() / areas.size
 
-    val subtitleText = when (component) {
-        BleptComponent.GENERAL_EDUCATION -> "15 items per subject across 10 subjects"
-        BleptComponent.PROFESSIONAL_EDUCATION -> "${areas.size} areas • 40% BLEPT weight"
-        BleptComponent.SOCIAL_STUDIES -> "${areas.size} TOS domains • 40% BLEPT weight"
-    }
+    val subtitleText = "${areas.size} TOS domains • ${component.examSharePercent}% BLEPT weight"
 
     Card(
         shape = MaterialTheme.shapes.large,
@@ -564,9 +615,13 @@ private fun ComponentSelectorCard(
                                 )
                             }
                             Text(
-                                text = "$qCount Qs",
+                                text = if (qCount == 0) "No Qs yet" else "$qCount Qs",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = palette.chipText
+                                color = if (qCount == 0) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    palette.chipText
+                                }
                             )
                         }
                     }

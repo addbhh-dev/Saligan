@@ -76,7 +76,12 @@ fun LessonEditorContent(
     val selectedDomain: SyllabusDomain = remember(draft.domainId, domainsForComp, customContentRevision) {
         SaliganContentCatalog.findDomain(draft.domainId) ?: domainsForComp.first()
     }
+    val builtInTopics = remember { SaliganContentCatalog.builtInTopics }
+    val selectedUpgradeTopic = remember(draft.upgradesTopicId, builtInTopics) {
+        builtInTopics.firstOrNull { it.id == draft.upgradesTopicId }
+    }
     var domainMenuExpanded by remember { mutableStateOf(false) }
+    var upgradeMenuExpanded by remember { mutableStateOf(false) }
 
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -134,45 +139,35 @@ fun LessonEditorContent(
                         }
                     }
 
-                    if (draft.component == BleptComponent.SOCIAL_STUDIES) {
-                        ExposedDropdownMenuBox(
+                    ExposedDropdownMenuBox(
+                        expanded = domainMenuExpanded,
+                        onExpandedChange = { domainMenuExpanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = "${selectedDomain.code}: ${selectedDomain.shortTitle}",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("TOS Domain / Subject") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = domainMenuExpanded) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .testTag("lesson_domain_dropdown")
+                        )
+                        ExposedDropdownMenu(
                             expanded = domainMenuExpanded,
-                            onExpandedChange = { domainMenuExpanded = it }
+                            onDismissRequest = { domainMenuExpanded = false }
                         ) {
-                            OutlinedTextField(
-                                value = selectedDomain.shortTitle,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("TOS Domain / Subject") },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = domainMenuExpanded) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                                    .testTag("lesson_domain_dropdown")
-                            )
-                            ExposedDropdownMenu(
-                                expanded = domainMenuExpanded,
-                                onDismissRequest = { domainMenuExpanded = false }
-                            ) {
-                                domainsForComp.forEach { domain ->
-                                    DropdownMenuItem(
-                                        text = { Text("${domain.code}: ${domain.shortTitle}") },
-                                        onClick = {
-                                            viewModel.selectLessonDomain(domain)
-                                            domainMenuExpanded = false
-                                        }
-                                    )
-                                }
+                            domainsForComp.forEach { domain ->
+                                DropdownMenuItem(
+                                    text = { Text("${domain.code}: ${domain.shortTitle}") },
+                                    onClick = {
+                                        viewModel.selectLessonDomain(domain)
+                                        domainMenuExpanded = false
+                                    }
+                                )
                             }
                         }
-                    } else {
-                        OutlinedTextField(
-                            value = draft.subjectName,
-                            onValueChange = viewModel::updateLessonSubjectName,
-                            label = { Text("Subject") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
 
                     OutlinedTextField(
@@ -204,6 +199,47 @@ fun LessonEditorContent(
                             .fillMaxWidth()
                             .testTag("lesson_overview_input")
                     )
+
+                    ExposedDropdownMenuBox(
+                        expanded = upgradeMenuExpanded,
+                        onExpandedChange = { upgradeMenuExpanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedUpgradeTopic?.let { "${it.code}: ${it.title}" }
+                                ?: "None (standalone custom module)",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Upgrades Built-in Topic (optional)") },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = upgradeMenuExpanded)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                .testTag("lesson_upgrade_topic_dropdown")
+                        )
+                        ExposedDropdownMenu(
+                            expanded = upgradeMenuExpanded,
+                            onDismissRequest = { upgradeMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("None (standalone custom module)") },
+                                onClick = {
+                                    viewModel.updateLessonUpgradesTopicId("")
+                                    upgradeMenuExpanded = false
+                                }
+                            )
+                            builtInTopics.forEach { bTopic ->
+                                DropdownMenuItem(
+                                    text = { Text("${bTopic.code}: ${bTopic.title}") },
+                                    onClick = {
+                                        viewModel.updateLessonUpgradesTopicId(bTopic.id)
+                                        upgradeMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -244,6 +280,43 @@ fun LessonEditorContent(
                     }
                 }
             }
+        }
+
+        // Rich Lesson Sections: Hook, Objectives, Define/Explain/Discuss/Synthesize, Myths, Traps, Key Points
+        item {
+            RichHookAndObjectivesEditorCard(
+                hook = draft.hook,
+                objectives = draft.objectives,
+                viewModel = viewModel
+            )
+        }
+
+        item {
+            RichTypedSectionsEditorCard(
+                richSections = draft.richSections,
+                viewModel = viewModel
+            )
+        }
+
+        item {
+            RichMythsEditorCard(
+                myths = draft.myths,
+                viewModel = viewModel
+            )
+        }
+
+        item {
+            RichTrapsEditorCard(
+                traps = draft.traps,
+                viewModel = viewModel
+            )
+        }
+
+        item {
+            RichKeyPointsEditorCard(
+                keyPoints = draft.keyPoints,
+                viewModel = viewModel
+            )
         }
 
         // Study Sections (Pre-filled with Key ideas, Classroom application, Commonly confused with)

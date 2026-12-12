@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.TopicProgressEntity
+import com.example.domain.model.BleptComponent
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import com.example.ui.components.SaliganPillBadge
@@ -205,21 +208,79 @@ fun SyllabusScreen(
                     }
                 }
             } else {
-                items(state.domains, key = { it.id }) { domain ->
-                    val expanded = domain.id in state.expandedDomainIds
-                    SyllabusDomainCard(
-                        domain = domain,
-                        expanded = expanded,
-                        progressMap = state.progressMap,
-                        onToggleExpand = { onToggleDomain(domain.id) },
-                        onOpenTopic = onOpenTopic,
-                        onToggleBookmark = onToggleTopicBookmark
-                    )
+                BleptComponent.entries.forEach { component ->
+                    val compDomains = state.domains.filter { it.component == component }
+                    if (compDomains.isNotEmpty()) {
+                        item(key = "comp_header_${component.name}") {
+                            SyllabusComponentHeader(
+                                component = component,
+                                domainCount = compDomains.size
+                            )
+                        }
+                        items(compDomains, key = { it.id }) { domain ->
+                            val expanded = domain.id in state.expandedDomainIds
+                            SyllabusDomainCard(
+                                domain = domain,
+                                expanded = expanded,
+                                progressMap = state.progressMap,
+                                onToggleExpand = { onToggleDomain(domain.id) },
+                                onOpenTopic = onOpenTopic,
+                                onToggleBookmark = onToggleTopicBookmark
+                            )
+                        }
+                    }
                 }
             }
 
             item { Spacer(modifier = Modifier.height(12.dp)) }
         }
+    }
+}
+
+@Composable
+private fun SyllabusComponentHeader(
+    component: BleptComponent,
+    domainCount: Int
+) {
+    val palette = componentAccentPalette(component)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = componentHeaderIcon(component),
+                contentDescription = component.title,
+                tint = palette.icon,
+                modifier = Modifier.size(20.dp)
+            )
+            Column {
+                Text(
+                    text = component.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "${component.examSharePercent}% of rating • 150 mock items • $domainCount domains",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.chipText
+                )
+            }
+        }
+        SaliganPillBadge(
+            text = "${component.examSharePercent}%",
+            containerColor = palette.chipContainer,
+            contentColor = palette.chipText,
+            borderColor = palette.border.copy(alpha = 0.5f),
+            monospace = true
+        )
     }
 }
 
@@ -233,8 +294,14 @@ private fun SyllabusDomainCard(
     onToggleBookmark: (String) -> Unit
 ) {
     val palette = componentAccentPalette(domain.component)
-    val reviewedCount = domain.topics.count { progressMap[it.id]?.isReviewed == true }
-    val progress = if (domain.topics.isEmpty()) 0f else reviewedCount.toFloat() / domain.topics.size
+    val activeTopics = domain.topics.filter { !it.isSupplementary }
+    val reviewedCount = activeTopics.count { progressMap[it.id]?.isReviewed == true }
+    val progress = if (activeTopics.isEmpty()) 0f else reviewedCount.toFloat() / activeTopics.size
+    val weightBadgeText = if (domain.mockItemCount > 0) {
+        "${domain.tosWeightPercent}% • ${domain.mockItemCount} mock"
+    } else {
+        "${domain.tosWeightPercent}% Weight"
+    }
 
     Card(
         shape = MaterialTheme.shapes.large,
@@ -282,7 +349,7 @@ private fun SyllabusDomainCard(
                                 monospace = true
                             )
                             SaliganPillBadge(
-                                text = "${domain.tosWeightPercent}% Weight",
+                                text = weightBadgeText,
                                 containerColor = if (expanded) {
                                     MaterialTheme.colorScheme.surfaceContainerLowest
                                 } else {
@@ -334,7 +401,11 @@ private fun SyllabusDomainCard(
                             strokeCap = StrokeCap.Round
                         )
                         Text(
-                            text = "$reviewedCount/${domain.topics.size} done",
+                            text = if (domain.topics.isEmpty()) {
+                                "0 topics"
+                            } else {
+                                "$reviewedCount/${activeTopics.size} done"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else palette.chipText
                         )
@@ -344,14 +415,27 @@ private fun SyllabusDomainCard(
 
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    domain.topics.forEachIndexed { idx, topic ->
+                    if (domain.topics.isEmpty()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                        SyllabusTopicRow(
-                            topic = topic,
-                            progress = progressMap[topic.id],
-                            onOpen = { onOpenTopic(topic.id) },
-                            onToggleBookmark = { onToggleBookmark(topic.id) }
+                        Text(
+                            text = "Content coming soon • 0 topics added yet (${domain.tosWeightPercent}% weight • ${domain.mockItemCount} mock items)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .testTag("syllabus_empty_domain_${domain.id}")
                         )
+                    } else {
+                        domain.topics.forEach { topic ->
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                            SyllabusTopicRow(
+                                topic = topic,
+                                progress = progressMap[topic.id],
+                                onOpen = { onOpenTopic(topic.id) },
+                                onToggleBookmark = { onToggleBookmark(topic.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -359,6 +443,7 @@ private fun SyllabusDomainCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SyllabusTopicRow(
     topic: SyllabusTopic,
@@ -385,12 +470,33 @@ private fun SyllabusTopicRow(
             modifier = Modifier.size(22.dp)
         )
 
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = "${topic.code}  ${topic.title}",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            if (topic.isSupplementary || topic.isComingSoon) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (topic.isSupplementary) {
+                        SaliganPillBadge(
+                            text = "Supplementary – not in current TOS",
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (topic.isComingSoon) {
+                        SaliganPillBadge(
+                            text = "Content coming soon",
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
             Text(
                 text = topic.summary,
                 style = MaterialTheme.typography.bodySmall,
@@ -409,7 +515,11 @@ private fun SyllabusTopicRow(
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = "${topic.estimatedMinutes} min read • ${topic.keyTerms.size} key terms",
+                    text = if (topic.isComingSoon) {
+                        "Syllabus placeholder • ${topic.keyTerms.size} key terms"
+                    } else {
+                        "${topic.estimatedMinutes} min read • ${topic.keyTerms.size} key terms"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

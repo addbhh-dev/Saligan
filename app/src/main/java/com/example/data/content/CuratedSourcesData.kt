@@ -7,7 +7,7 @@ object CuratedSourcesData {
     val sources: List<CuratedSource> = listOf(
         CuratedSource(
             id = "src_deped_ap_cg",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             title = "K to 12 & MATATAG Araling Panlipunan Curriculum Guide",
             authorOrAgency = "Department of Education (DepEd Philippines)",
             yearOrEdition = "2016 / 2023 Revision",
@@ -22,7 +22,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_ncss_c3",
-            domainId = "dom_foundations",
+            domainId = "dom_ss_g",
             title = "C3 Framework for Social Studies State Standards",
             authorOrAgency = "National Council for the Social Studies (NCSS)",
             yearOrEdition = "2013",
@@ -37,7 +37,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_scott_prehispanic",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             title = "Barangay: Sixteenth-Century Philippine Culture and Society",
             authorOrAgency = "William Henry Scott",
             yearOrEdition = "1994 (Ateneo de Manila Univ. Press)",
@@ -52,7 +52,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_agoncillo_revolt",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             title = "The Revolt of the Masses: The Story of Bonifacio and the Katipunan",
             authorOrAgency = "Teodoro A. Agoncillo",
             yearOrEdition = "1956 (UP Press)",
@@ -67,7 +67,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_kartilya_jacinto",
-            domainId = "dom_ph_history",
+            domainId = "dom_ge_b",
             title = "Kartilya ng Katipunan (Teachings of the Katipunan)",
             authorOrAgency = "Emilio Jacinto",
             yearOrEdition = "1896 Primary Text",
@@ -82,7 +82,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_1987_consti",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             title = "The 1987 Constitution of the Republic of the Philippines",
             authorOrAgency = "1986 Constitutional Commission (Official Gazette)",
             yearOrEdition = "Ratified Feb 2, 1987",
@@ -97,7 +97,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_ra7160_lgc",
-            domainId = "dom_ph_history",
+            domainId = "dom_ss_f",
             title = "Republic Act No. 7160: Local Government Code of 1991",
             authorOrAgency = "Congress of the Philippines (Authored by Sen. Aquilino Pimentel Jr.)",
             yearOrEdition = "1991",
@@ -112,7 +112,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_locke_treatise",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_f",
             title = "Second Treatise of Government",
             authorOrAgency = "John Locke",
             yearOrEdition = "1689",
@@ -126,7 +126,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_asean_bangkok",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             title = "The ASEAN Declaration (Bangkok Declaration) & ASEAN Charter",
             authorOrAgency = "Association of Southeast Asian Nations",
             yearOrEdition = "1967 / Charter 2007",
@@ -141,7 +141,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_diamond_guns",
-            domainId = "dom_world_history",
+            domainId = "dom_ss_d",
             title = "Guns, Germs, and Steel: The Fates of Human Societies",
             authorOrAgency = "Jared Diamond",
             yearOrEdition = "1997",
@@ -155,7 +155,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_ra10121_drrm",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             title = "Republic Act No. 10121: Philippine DRRM Act of 2010",
             authorOrAgency = "NDRRMC / Congress of the Philippines",
             yearOrEdition = "2010",
@@ -169,7 +169,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_psa_geo_atlas",
-            domainId = "dom_geography",
+            domainId = "dom_ss_b",
             title = "Philippine Statistical Yearbook & Geohazard Profiles",
             authorOrAgency = "Philippine Statistics Authority (PSA) & NAMRIA",
             yearOrEdition = "Annual Compendium",
@@ -183,7 +183,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_mankiw_econ",
-            domainId = "dom_economics",
+            domainId = "dom_ss_c",
             title = "Principles of Economics & Philippine Monetary Primers",
             authorOrAgency = "N. Gregory Mankiw & Bangko Sentral ng Pilipinas (BSP)",
             yearOrEdition = "Core Reference",
@@ -197,7 +197,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_smith_wealth",
-            domainId = "dom_economics",
+            domainId = "dom_ss_c",
             title = "An Inquiry into the Nature and Causes of the Wealth of Nations",
             authorOrAgency = "Adam Smith",
             yearOrEdition = "1776",
@@ -211,7 +211,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_enriquez_sikolohiya",
-            domainId = "dom_culture",
+            domainId = "dom_ss_e",
             title = "From Colonial to Liberation Psychology: The Philippine Experience",
             authorOrAgency = "Virgilio G. Enriquez",
             yearOrEdition = "1992 (UP Press)",
@@ -225,7 +225,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_ra8371_ipra",
-            domainId = "dom_culture",
+            domainId = "dom_ss_e",
             title = "Republic Act No. 8371: Indigenous Peoples' Rights Act (IPRA)",
             authorOrAgency = "Congress of the Philippines / NCIP",
             yearOrEdition = "1997",
@@ -239,7 +239,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_constantino_miseducation",
-            domainId = "dom_philosophy",
+            domainId = "dom_ss_e",
             title = "The Miseducation of the Filipino",
             authorOrAgency = "Renato Constantino",
             yearOrEdition = "1959 / 1966 Essay",
@@ -253,7 +253,7 @@ object CuratedSourcesData {
         ),
         CuratedSource(
             id = "src_udhr_1948",
-            domainId = "dom_philosophy",
+            domainId = "dom_ss_f",
             title = "Universal Declaration of Human Rights (UDHR)",
             authorOrAgency = "United Nations General Assembly",
             yearOrEdition = "Adopted Dec 10, 1948",

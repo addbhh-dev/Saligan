@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
@@ -149,6 +150,34 @@ fun TopicDetailScreen(
         }
 
         val palette = domain?.let { domainAccentPalette(it.id) }
+        val rich = topic.richContent
+        val listState = rememberLazyListState()
+        val interactiveRichState = if (rich != null) {
+            rememberRichLessonInteractiveState(
+                topicId = topic.id,
+                onJumpToStage = { stage ->
+                    val ordered = orderedRichSections(rich.sections)
+                    val offsetInSections = ordered.indexOfFirst { it.type == stage }
+                    if (offsetInSections >= 0) {
+                        val sectionsStartIndex = 3 +
+                            (if (rich.hook.isNotBlank()) 1 else 0) +
+                            (if (rich.objectives.isNotEmpty()) 1 else 0)
+                        scope.launch {
+                            listState.animateScrollToItem(sectionsStartIndex + offsetInSections)
+                        }
+                    }
+                }
+            )
+        } else {
+            null
+        }
+
+        interactiveRichState?.activePopupTerm?.let { popupTerm ->
+            KeyTermDefinitionDialog(
+                term = popupTerm,
+                onDismiss = interactiveRichState.onDismissTerm
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -157,6 +186,7 @@ fun TopicDetailScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp),
@@ -173,6 +203,20 @@ fun TopicDetailScreen(
                                 borderColor = palette.border
                             )
                         }
+                        if (topic.isSupplementary) {
+                            SaliganPillBadge(
+                                text = "Supplementary – not in current TOS • Excluded from Mock Exams",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (topic.isComingSoon) {
+                            SaliganPillBadge(
+                                text = "Content coming soon",
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                         Text(
                             text = topic.title,
                             style = MaterialTheme.typography.headlineMedium,
@@ -183,6 +227,13 @@ fun TopicDetailScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (rich != null) {
+                            Text(
+                                text = "~${topic.estimatedMinutes} min guided reading",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 
@@ -228,6 +279,7 @@ fun TopicDetailScreen(
 
                         Button(
                             onClick = { onDrillTopic(topic.id) },
+                            enabled = state.questionCountForTopic > 0,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -239,38 +291,79 @@ fun TopicDetailScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Drill (${state.questionCountForTopic} Qs)")
+                            Text(
+                                if (state.questionCountForTopic > 0) {
+                                    "Drill (${state.questionCountForTopic} Qs)"
+                                } else {
+                                    "Drill (0 Qs)"
+                                }
+                            )
                         }
                     }
                 }
 
-                item {
-                    Card(
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                if (topic.isComingSoon) {
+                    item {
+                        Card(
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Core Synthesis",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = topic.studyNotes.overview,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Content coming soon",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "This topic matches the PRC LEPT 2025 Table of Specifications. Full reviewer notes, key terms, and practice items are being prepared—or you can add your own notes and check questions from the Sources tab.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
 
-                items(topic.studyNotes.sections) { section ->
-                    StudyNoteSectionCard(section = section)
+                if (rich != null && interactiveRichState != null) {
+                    richLessonReadingItems(
+                        topic = topic,
+                        rich = rich,
+                        interactive = interactiveRichState
+                    )
+                } else {
+                    item {
+                        Card(
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Core Synthesis",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = topic.studyNotes.overview,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    items(topic.studyNotes.sections) { section ->
+                        StudyNoteSectionCard(section = section)
+                    }
                 }
 
                 item {
@@ -333,6 +426,16 @@ fun TopicDetailScreen(
                                 )
                             }
                         }
+                    }
+                }
+
+                if (rich != null && state.checkQuestionsForTopic.isNotEmpty()) {
+                    item(key = "rich_check_questions_${topic.id}") {
+                        RichCheckQuestionsPreviewCard(
+                            topicId = topic.id,
+                            questions = state.checkQuestionsForTopic,
+                            onDrillTopic = onDrillTopic
+                        )
                     }
                 }
 

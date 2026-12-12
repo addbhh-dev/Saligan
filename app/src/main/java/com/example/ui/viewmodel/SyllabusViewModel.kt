@@ -23,7 +23,7 @@ enum class SyllabusFilter(val label: String) {
 data class SyllabusUiState(
     val searchQuery: String = "",
     val selectedFilter: SyllabusFilter = SyllabusFilter.ALL,
-    val expandedDomainIds: Set<String> = setOf("dom_foundations", "dom_ph_history"),
+    val expandedDomainIds: Set<String> = setOf("dom_ge_a", "dom_ss_g"),
     val domains: List<SyllabusDomain> = emptyList(),
     val progressMap: Map<String, TopicProgressEntity> = emptyMap()
 )
@@ -32,7 +32,7 @@ class SyllabusViewModel(private val repository: SaliganRepository) : ViewModel()
 
     private val searchQuery = MutableStateFlow("")
     private val selectedFilter = MutableStateFlow(SyllabusFilter.ALL)
-    private val expandedDomains = MutableStateFlow(setOf("dom_foundations", "dom_ph_history"))
+    private val expandedDomains = MutableStateFlow(setOf("dom_ge_a", "dom_ss_g"))
 
     val uiState: StateFlow<SyllabusUiState> = combine(
         searchQuery,
@@ -55,11 +55,23 @@ class SyllabusViewModel(private val repository: SaliganRepository) : ViewModel()
                     topic.title.lowercase().contains(trimmed) ||
                     topic.summary.lowercase().contains(trimmed) ||
                     topic.keyTerms.any { it.term.lowercase().contains(trimmed) } ||
-                    domain.title.lowercase().contains(trimmed)
+                    domain.title.lowercase().contains(trimmed) ||
+                    domain.code.lowercase().contains(trimmed)
 
                 matchesFilter && matchesQuery
             }
-            if (matchingTopics.isEmpty()) null else domain.copy(topics = matchingTopics)
+            val domainMatchesQuery = trimmed.isNotEmpty() && (
+                domain.title.lowercase().contains(trimmed) ||
+                    domain.shortTitle.lowercase().contains(trimmed) ||
+                    domain.description.lowercase().contains(trimmed) ||
+                    domain.code.lowercase().contains(trimmed)
+                )
+            when {
+                matchingTopics.isNotEmpty() -> domain.copy(topics = matchingTopics)
+                filter == SyllabusFilter.ALL && domain.topics.isEmpty() && (trimmed.isEmpty() || domainMatchesQuery) ->
+                    domain.copy(topics = emptyList())
+                else -> null
+            }
         }
 
         val effectiveExpanded = if (trimmed.isNotEmpty() || filter != SyllabusFilter.ALL) {
