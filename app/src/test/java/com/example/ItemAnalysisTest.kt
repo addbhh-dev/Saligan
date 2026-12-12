@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.content.SaliganContentCatalog
@@ -21,12 +22,16 @@ import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.Question
 import com.example.domain.model.QuestionDifficulty
 import com.example.domain.model.ReviewStatus
+import com.example.ui.viewmodel.ActiveSessionUiState
+import com.example.ui.viewmodel.AssessmentViewModel
 import com.example.ui.viewmodel.ItemAnalysisTab
 import com.example.ui.viewmodel.ItemAnalysisViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,8 +41,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -325,5 +332,145 @@ class ItemAnalysisTest {
         repo.toggleQuestionBookmark("q_sample", "dom_geography")
         val stat = repo.observeQuestionStatsMap().first()
         assertTrue(stat["q_sample"]?.isBookmarked == true)
+    }
+
+    @Test
+    fun ratingCheckEvaluates50PercentFloorAnd75PercentWeightedGeneralAverage() {
+        val geQ = Question(
+            id = "q_ge",
+            domainId = "dom_ge_a",
+            topicId = "top_ge_comm_lit",
+            stem = "GE stem",
+            choices = listOf("A", "B", "C", "D"),
+            correctIndex = 0,
+            rationale = "GE rationale",
+            difficulty = QuestionDifficulty.FOUNDATIONAL,
+            referenceHint = "GE",
+            cognitiveLevel = CognitiveLevel.UNTAGGED
+        )
+        val peQ = Question(
+            id = "q_pe",
+            domainId = "dom_pe_b",
+            topicId = "top_pe_curriculum",
+            stem = "PE stem",
+            choices = listOf("A", "B", "C", "D"),
+            correctIndex = 1,
+            rationale = "PE rationale",
+            difficulty = QuestionDifficulty.INTERMEDIATE,
+            referenceHint = "PE",
+            cognitiveLevel = CognitiveLevel.APPLY
+        )
+        val ssQ = Question(
+            id = "q_ss",
+            domainId = "dom_ss_e",
+            topicId = "top_cul_concepts",
+            stem = "SS stem",
+            choices = listOf("A", "B", "C", "D"),
+            correctIndex = 2,
+            rationale = "SS rationale",
+            difficulty = QuestionDifficulty.INTERMEDIATE,
+            referenceHint = "SS",
+            cognitiveLevel = CognitiveLevel.UNTAGGED
+        )
+
+        // GE: 2/5 = 40% (<50% floor!), PE: 9/10 = 90%, SS: 9/10 = 90%
+        // Weighted general avg = 0.20*40 + 0.40*90 + 0.40*90 = 8 + 36 + 36 = 80% (>= 75%),
+        // yet passesOfficialCriteria is FALSE because GE is below the 50% floor!
+        val details = buildList {
+            repeat(2) { add(RecordedAnswerDetail("q_ge", selectedIndex = 0, correctIndex = 0)) }
+            repeat(3) { add(RecordedAnswerDetail("q_ge", selectedIndex = 1, correctIndex = 0)) }
+            repeat(9) { add(RecordedAnswerDetail("q_pe", selectedIndex = 1, correctIndex = 1)) }
+            add(RecordedAnswerDetail("q_pe", selectedIndex = 0, correctIndex = 1))
+            repeat(9) { add(RecordedAnswerDetail("q_ss", selectedIndex = 2, correctIndex = 2)) }
+            add(RecordedAnswerDetail("q_ss", selectedIndex = 0, correctIndex = 2))
+        }
+        val attempt = ExamAttemptSummary(
+            id = 20L,
+            mode = AssessmentMode.MOCK_EXAM,
+            title = "Weighted Rating Mock",
+            totalQuestions = details.size,
+            correctCount = 20,
+            elapsedSeconds = 300,
+            passed = false,
+            domainBreakdowns = emptyList(),
+            answerDetails = details,
+            completedAt = System.currentTimeMillis()
+        )
+
+        val report = ItemAnalysisAnalyzer.analyze(
+            attempts = listOf(attempt),
+            allQuestions = listOf(geQ, peQ, ssQ),
+            importedQuestions = emptyList(),
+            bookmarkedQuestionIds = emptySet()
+        )
+
+        assertEquals(80, report.ratingCheck.weightedGeneralAveragePercent)
+        assertTrue(report.ratingCheck.allComponentsAttempted)
+        assertTrue(report.ratingCheck.meets75GeneralAverage)
+        assertTrue(report.ratingCheck.anyBelow50Floor)
+        assertFalse(report.ratingCheck.passesOfficialCriteria)
+
+        val geStatus = report.ratingCheck.componentStatuses.first { it.component == BleptComponent.GENERAL_EDUCATION }
+        assertEquals(40, geStatus.accuracyPercent)
+        assertTrue(geStatus.isBelow50Floor)
+
+        // UNTAGGED cognitive levels are excluded; only APPLY is reported
+        assertEquals(1, report.cognitiveAccuracies.size)
+        assertEquals(CognitiveLevel.APPLY, report.cognitiveAccuracies.single().level)
+
+        // Domain & component accuracies are sorted weakest first
+        assertEquals(BleptComponent.GENERAL_EDUCATION.title, report.componentAccuracies.first().title)
+        assertEquals("GE-A: Intellectual Competencies", report.domainAccuracies.first().title)
+    }
+
+    @Test
+    fun shuffledAttemptMapsDisplaySelectionBackToOriginalIndexInItemAnalysis() = runBlocking {
+        val vm = AssessmentViewModel(repo, random = Random(7))
+        val collector = launch(Dispatchers.Main.immediate) { vm.sessionState.collect {} }
+
+        vm.startPracticeDrill(domainId = "dom_ss_b", itemCount = 5)
+        val session = withTimeout(5000) {
+            while (!vm.sessionState.value.isActive || vm.sessionState.value.questions.isEmpty()) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(15)
+            }
+            vm.sessionState.value
+        }
+
+        // Force-select shuffled display index 0 for every question, then record its ORIGINAL choice index
+        val expectedOriginalPicks = mutableMapOf<String, Int>()
+        session.questions.forEachIndexed { qIdx, q ->
+            val displayOrder = session.displayOrderFor(q)
+            val originalAtDisplay0 = displayOrder[0]
+            expectedOriginalPicks[q.id] = originalAtDisplay0
+            vm.goToQuestion(qIdx)
+            vm.selectAnswer(q.id, displayChoiceIndex = 0)
+        }
+
+        vm.submitAssessment()
+        val completed = withTimeout(5000) {
+            while (vm.sessionState.value.completedAttemptId == null) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(15)
+            }
+            vm.sessionState.value
+        }
+        assertNotNull(completed.completedAttemptId)
+
+        val savedAttempts = repo.observeExamAttempts().first()
+        val report = ItemAnalysisAnalyzer.analyze(
+            attempts = savedAttempts,
+            allQuestions = repo.allQuestions,
+            importedQuestions = emptyList(),
+            bookmarkedQuestionIds = emptySet()
+        )
+
+        expectedOriginalPicks.forEach { (qId, originalIdx) ->
+            val analyzed = report.analyzedItems.first { it.question.id == qId }
+            assertEquals(1, analyzed.choicePickCounts[originalIdx])
+            assertEquals(1, analyzed.choicePickCounts.sum())
+        }
+
+        collector.cancel()
     }
 }

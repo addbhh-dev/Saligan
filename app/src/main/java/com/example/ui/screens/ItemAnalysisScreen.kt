@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,15 +80,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.ImportedQuestionEntity
 import com.example.domain.analysis.AnalysisModeFilter
 import com.example.domain.analysis.AnalysisTimeFilter
 import com.example.domain.analysis.AnalyzedQuestionItem
+import com.example.domain.analysis.BleptRatingCheck
 import com.example.domain.analysis.CognitiveAccuracyRow
 import com.example.domain.analysis.CompetencyAccuracyRow
 import com.example.domain.analysis.ItemAnalysisFlag
 import com.example.domain.analysis.MockExamTrendPoint
 import com.example.domain.analysis.TopicAccuracyRow
+import com.example.domain.model.CognitiveLevel
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.componentHeaderIcon
@@ -415,7 +421,7 @@ private fun EmptyAnalysisView(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ItemLevelContent(
     state: ItemAnalysisUiState,
@@ -458,24 +464,21 @@ private fun ItemLevelContent(
                         .testTag("item_analysis_search_input")
                 )
 
-                // Flag chips
-                Row(
+                // Flag chips (wrap cleanly on narrow screens)
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "Flag:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     val allSelected = state.selectedFlagFilter == null
                     FilterChip(
                         selected = allSelected,
                         onClick = { onSetFlagFilter(null) },
                         label = { Text("All (${state.report.analyzedItems.size})", style = MaterialTheme.typography.labelSmall) },
                         colors = chipColors,
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .testTag("flag_filter_all")
                     )
                     ItemAnalysisFlag.entries.forEach { flag ->
                         val count = state.report.analyzedItems.count { flag in it.flags }
@@ -485,7 +488,9 @@ private fun ItemLevelContent(
                             onClick = { onSetFlagFilter(flag) },
                             label = { Text("${flag.label} ($count)", style = MaterialTheme.typography.labelSmall) },
                             colors = chipColors,
-                            modifier = Modifier.height(34.dp)
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .testTag("flag_filter_${flag.name.lowercase()}")
                         )
                     }
                 }
@@ -802,6 +807,11 @@ private fun TopicLevelContent(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // 0. BLEPT 50% Floor & 75% General Average Rating Check
+        item {
+            BleptRatingCheckCard(ratingCheck = state.report.ratingCheck)
+        }
+
         // 1. TOS Component Accuracy (Sorted weakest first)
         item {
             Card(
@@ -833,7 +843,7 @@ private fun TopicLevelContent(
             }
         }
 
-        // 2. Subject Breakdown (Sorted weakest first)
+        // 2. Domain Breakdown (Sorted weakest first)
         item {
             Card(
                 shape = MaterialTheme.shapes.medium,
@@ -845,13 +855,13 @@ private fun TopicLevelContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Subject-Level Accuracy",
+                        text = "Domain-Level Accuracy (Weakest First)",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-                    state.report.subjectAccuracies.forEach { row ->
+                    state.report.domainAccuracies.forEach { row ->
                         AccuracyProgressRow(row = row)
                     }
                 }
@@ -869,15 +879,32 @@ private fun TopicLevelContent(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Topic-Level Accuracy",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Topic-Level Accuracy (Weakest First)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Tap to drill",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
                     state.report.topicAccuracies.forEach { row ->
-                        AccuracyProgressRow(row = row)
+                        val topicObj = SaliganContentCatalog.findTopic(row.id)
+                        AccuracyProgressRow(
+                            row = row,
+                            onClick = topicObj?.let { t ->
+                                { onDrillTopic(t.domainId, t.id) }
+                            }
+                        )
                     }
                 }
             }
@@ -998,16 +1025,180 @@ private fun TopicLevelContent(
 }
 
 @Composable
-private fun AccuracyProgressRow(row: TopicAccuracyRow) {
+private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
+    val weightedAvg = ratingCheck.weightedGeneralAveragePercent
+    val overallPassed = ratingCheck.meets75GeneralAverage && !ratingCheck.anyBelow50Floor
+    val statusBadgeText = when {
+        weightedAvg == null -> "No scores yet"
+        ratingCheck.anyBelow50Floor -> "Below 50% floor"
+        !ratingCheck.meets75GeneralAverage -> "Below 75% avg"
+        ratingCheck.allComponentsAttempted -> "Meets BLEPT rule"
+        else -> "On track (partial)"
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(
+            1.dp,
+            if (weightedAvg != null && !overallPassed) {
+                SoftCoralWeak.copy(alpha = 0.6f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            }
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("blept_rating_check_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "BLEPT Rating Check",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Requires ≥50% per component & ≥75% general average",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                SaliganPillBadge(
+                    text = if (weightedAvg != null) "$weightedAvg% • $statusBadgeText" else statusBadgeText,
+                    containerColor = when {
+                        weightedAvg == null -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        overallPassed -> PastelMintCorrect.copy(alpha = 0.2f)
+                        else -> SoftCoralWeak.copy(alpha = 0.2f)
+                    },
+                    contentColor = when {
+                        weightedAvg == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        overallPassed -> PastelMintCorrect
+                        else -> SoftCoralWeak
+                    }
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            ratingCheck.componentStatuses.forEach { status ->
+                val palette = componentAccentPalette(status.component)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${status.component.shortTitle} (${status.component.examSharePercent}% weight)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (status.hasData) {
+                                "${status.correctCount}/${status.answeredCount} items answered"
+                            } else {
+                                "No items answered yet"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!status.hasData) {
+                        SaliganPillBadge(
+                            text = "No data",
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else if (status.isBelow50Floor) {
+                        SaliganPillBadge(
+                            text = "${status.accuracyPercent}% • Below 50%",
+                            containerColor = SoftCoralWeak.copy(alpha = 0.2f),
+                            contentColor = SoftCoralWeak
+                        )
+                    } else {
+                        SaliganPillBadge(
+                            text = "${status.accuracyPercent}% • ≥50% OK",
+                            containerColor = if (status.accuracyPercent >= 75) {
+                                PastelMintCorrect.copy(alpha = 0.2f)
+                            } else {
+                                palette.chipContainer
+                            },
+                            contentColor = if (status.accuracyPercent >= 75) {
+                                PastelMintCorrect
+                            } else {
+                                palette.chipText
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (weightedAvg != null && (ratingCheck.anyBelow50Floor || !ratingCheck.meets75GeneralAverage)) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = SoftCoralWeak.copy(alpha = 0.14f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = buildString {
+                            if (ratingCheck.anyBelow50Floor) {
+                                val weakNames = ratingCheck.componentStatuses
+                                    .filter { it.isBelow50Floor }
+                                    .joinToString(", ") { it.component.shortTitle }
+                                append("Component floor alert: $weakNames below 50%. ")
+                            }
+                            if (!ratingCheck.meets75GeneralAverage) {
+                                append("Weighted average ($weightedAvg%) is below the 75% passing mark.")
+                            }
+                        }.trim(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SoftCoralWeak,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccuracyProgressRow(
+    row: TopicAccuracyRow,
+    onClick: (() -> Unit)? = null
+) {
     val compPalette = row.component?.let { componentAccentPalette(it) }
     val progress = (row.accuracyPercent / 100f).coerceIn(0f, 1f)
     val progressColor = when {
         row.accuracyPercent >= 75 -> PastelMintCorrect
-        row.accuracyPercent < 40 -> SoftCoralWeak
+        row.accuracyPercent < 50 -> SoftCoralWeak
         else -> compPalette?.chipText ?: PastelBluePrimary
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(onClick = onClick)
+                        .padding(vertical = 4.dp)
+                } else {
+                    Modifier
+                }
+            )
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1021,11 +1212,21 @@ private fun AccuracyProgressRow(row: TopicAccuracyRow) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "${row.accuracyPercent}% (${row.answeredCount} answered)",
                 style = MaterialTheme.typography.labelSmall,
                 color = progressColor,
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+        row.subtitle?.let { sub ->
+            Text(
+                text = sub,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -1206,7 +1407,7 @@ private fun MockExamCanvasTrend(trendPoints: List<MockExamTrendPoint>) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ItemDetailSheet(
     item: AnalyzedQuestionItem,
@@ -1233,18 +1434,19 @@ private fun ItemDetailSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header: Component + Subject + Close
+            // Header: Component + Tags + Close
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     SaliganPillBadge(
-                        text = item.component.title,
+                        text = item.component.shortTitle,
                         containerColor = compPalette.chipContainer,
                         contentColor = compPalette.chipText
                     )
@@ -1253,6 +1455,20 @@ private fun ItemDetailSheet(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
+                    if (item.question.cognitiveLevel != CognitiveLevel.UNTAGGED) {
+                        SaliganPillBadge(
+                            text = item.question.cognitiveLevel.name,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    if (item.question.competencyCode.isNotBlank()) {
+                        SaliganPillBadge(
+                            text = item.question.competencyCode,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = LightSkyHighlight
+                        )
+                    }
                 }
 
                 IconButton(
@@ -1540,7 +1756,7 @@ private fun ItemDetailSheet(
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Drill topic", maxLines = 1, fontWeight = FontWeight.SemiBold)
+                    Text("Drill this topic", maxLines = 1, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

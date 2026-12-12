@@ -88,6 +88,24 @@ data class MockExamTrendPoint(
     val completedAt: Long
 )
 
+data class ComponentRatingCheck(
+    val component: BleptComponent,
+    val answeredCount: Int,
+    val correctCount: Int,
+    val accuracyPercent: Int,
+    val hasData: Boolean,
+    val isBelow50Floor: Boolean
+)
+
+data class BleptRatingCheck(
+    val componentStatuses: List<ComponentRatingCheck> = emptyList(),
+    val weightedGeneralAveragePercent: Int? = null,
+    val allComponentsAttempted: Boolean = false,
+    val anyBelow50Floor: Boolean = false,
+    val meets75GeneralAverage: Boolean = false,
+    val passesOfficialCriteria: Boolean = false
+)
+
 data class ItemAnalysisReport(
     val modeFilter: AnalysisModeFilter = AnalysisModeFilter.ALL_MODES,
     val timeFilter: AnalysisTimeFilter = AnalysisTimeFilter.ALL_TIME,
@@ -97,10 +115,12 @@ data class ItemAnalysisReport(
     val overallAccuracyPercent: Int = 0,
     val analyzedItems: List<AnalyzedQuestionItem> = emptyList(),
     val componentAccuracies: List<TopicAccuracyRow> = emptyList(),
+    val domainAccuracies: List<TopicAccuracyRow> = emptyList(),
     val subjectAccuracies: List<TopicAccuracyRow> = emptyList(),
     val topicAccuracies: List<TopicAccuracyRow> = emptyList(),
     val cognitiveAccuracies: List<CognitiveAccuracyRow> = emptyList(),
     val competencyAccuracies: List<CompetencyAccuracyRow> = emptyList(),
+    val ratingCheck: BleptRatingCheck = BleptRatingCheck(),
     val mockExamTrend: List<MockExamTrendPoint> = emptyList(),
     val averageMockScorePercent: Int? = null,
     val highestMockScorePercent: Int? = null
@@ -198,10 +218,10 @@ object ItemAnalysisAnalyzer {
 
             // Flags apply only after seen 3+ times
             if (timesSeen >= 3) {
-                if (accuracyPercent > 90) {
+                if (acc.correctCount * 10 > timesSeen * 9) {
                     flags.add(ItemAnalysisFlag.TOO_EASY)
                 }
-                if (accuracyPercent < 30) {
+                if (acc.correctCount * 10 < timesSeen * 3) {
                     flags.add(ItemAnalysisFlag.TOO_HARD)
                 }
 
@@ -243,7 +263,9 @@ object ItemAnalysisAnalyzer {
             val domain = SaliganContentCatalog.findDomain(resolvedDomainId)
             val component = domain?.component ?: BleptComponent.SOCIAL_STUDIES
             val topicObj = SaliganContentCatalog.findTopic(q.topicId)
-            val subjectTitle = domain?.shortTitle ?: topicObj?.title ?: component.shortTitle
+            val subjectTitle = domain?.let { "${it.code}: ${it.shortTitle}" }
+                ?: topicObj?.title
+                ?: component.shortTitle
             val topicTitle = topicObj?.title
                 ?: domain?.shortTitle
                 ?: "Topic"
@@ -269,10 +291,9 @@ object ItemAnalysisAnalyzer {
         // Sort items by lowest accuracy first by default (weakest items first)
         analyzedList.sortWith(compareBy<AnalyzedQuestionItem> { it.accuracyPercent }.thenByDescending { it.timesSeen })
 
-        // 2. Topic level breakdown: TOS component, subject, and topic (sorted weakest first)
-        // Group answers by component
+        // 2. Topic level breakdown: TOS component, domain, and topic (sorted weakest first)
         val componentStats = mutableMapOf<BleptComponent, Pair<Int, Int>>() // component -> (answered, correct)
-        val subjectStats = mutableMapOf<String, Triple<String, BleptComponent, Pair<Int, Int>>>() // subjectId -> (title, comp, (answered, correct))
+        val domainStats = mutableMapOf<String, Triple<String, BleptComponent, Pair<Int, Int>>>() // domainId -> (title, comp, (answered, correct))
         val topicStats = mutableMapOf<String, Triple<String, BleptComponent, Pair<Int, Int>>>() // topicId -> (title, comp, (answered, correct))
         val cognitiveStats = mutableMapOf<CognitiveLevel, Pair<Int, Int>>()
         val competencyStats = mutableMapOf<String, Pair<Int, Int>>()
@@ -282,22 +303,22 @@ object ItemAnalysisAnalyzer {
             val comp = item.component
             val answered = item.timesSeen
             val correct = item.correctCount
+            val resolvedDomainId = SaliganContentCatalog.resolveDomainId(q.domainId, q.topicId)
 
             // Component
             val currentComp = componentStats.getOrDefault(comp, 0 to 0)
             componentStats[comp] = (currentComp.first + answered) to (currentComp.second + correct)
 
-            // Subject
-            val subjKey = "${comp.name}:${item.subjectTitle}"
-            val currentSubj = subjectStats.getOrDefault(subjKey, Triple(item.subjectTitle, comp, 0 to 0))
-            subjectStats[subjKey] = Triple(
+            // Domain
+            val currentDomain = domainStats.getOrDefault(resolvedDomainId, Triple(item.subjectTitle, comp, 0 to 0))
+            domainStats[resolvedDomainId] = Triple(
                 item.subjectTitle,
                 comp,
-                (currentSubj.third.first + answered) to (currentSubj.third.second + correct)
+                (currentDomain.third.first + answered) to (currentDomain.third.second + correct)
             )
 
             // Topic
-            val topicKey = q.topicId.ifBlank { q.domainId }
+            val topicKey = q.topicId.ifBlank { resolvedDomainId }
             val currentTopic = topicStats.getOrDefault(topicKey, Triple(item.topicTitle, comp, 0 to 0))
             topicStats[topicKey] = Triple(
                 item.topicTitle,
@@ -305,11 +326,13 @@ object ItemAnalysisAnalyzer {
                 (currentTopic.third.first + answered) to (currentTopic.third.second + correct)
             )
 
-            // Cognitive
-            val currentCog = cognitiveStats.getOrDefault(q.cognitiveLevel, 0 to 0)
-            cognitiveStats[q.cognitiveLevel] = (currentCog.first + answered) to (currentCog.second + correct)
+            // Cognitive (only where tagged)
+            if (q.cognitiveLevel != CognitiveLevel.UNTAGGED) {
+                val currentCog = cognitiveStats.getOrDefault(q.cognitiveLevel, 0 to 0)
+                cognitiveStats[q.cognitiveLevel] = (currentCog.first + answered) to (currentCog.second + correct)
+            }
 
-            // Competency
+            // Competency (only where tagged)
             if (q.competencyCode.isNotBlank()) {
                 val currentCompCode = competencyStats.getOrDefault(q.competencyCode, 0 to 0)
                 competencyStats[q.competencyCode] = (currentCompCode.first + answered) to (currentCompCode.second + correct)
@@ -321,27 +344,29 @@ object ItemAnalysisAnalyzer {
             TopicAccuracyRow(
                 id = comp.name,
                 title = comp.title,
-                subtitle = "${counts.second}/${counts.first} correct",
+                subtitle = "${counts.second}/${counts.first} correct • ${comp.examSharePercent}% BLEPT share",
                 answeredCount = counts.first,
                 correctCount = counts.second,
                 accuracyPercent = pct,
                 component = comp
             )
-        }.sortedBy { it.accuracyPercent }
+        }.sortedWith(compareBy<TopicAccuracyRow> { it.accuracyPercent }.thenByDescending { it.answeredCount })
 
-        val subjectRows = subjectStats.map { (key, data) ->
+        val domainRows = domainStats.map { (domainId, data) ->
             val (title, comp, counts) = data
             val pct = if (counts.first == 0) 0 else (counts.second * 100) / counts.first
+            val domainObj = SaliganContentCatalog.findDomain(domainId)
+            val weightText = domainObj?.let { "${it.tosWeightPercent}% of ${comp.shortTitle}" } ?: comp.title
             TopicAccuracyRow(
-                id = key,
+                id = domainId,
                 title = title,
-                subtitle = "${comp.title} • ${counts.second}/${counts.first} correct",
+                subtitle = "$weightText • ${counts.second}/${counts.first} correct",
                 answeredCount = counts.first,
                 correctCount = counts.second,
                 accuracyPercent = pct,
                 component = comp
             )
-        }.sortedBy { it.accuracyPercent }
+        }.sortedWith(compareBy<TopicAccuracyRow> { it.accuracyPercent }.thenByDescending { it.answeredCount })
 
         val topicRows = topicStats.map { (key, data) ->
             val (title, comp, counts) = data
@@ -349,13 +374,13 @@ object ItemAnalysisAnalyzer {
             TopicAccuracyRow(
                 id = key,
                 title = title,
-                subtitle = "${comp.title} • ${counts.second}/${counts.first} correct",
+                subtitle = "${comp.shortTitle} • ${counts.second}/${counts.first} correct",
                 answeredCount = counts.first,
                 correctCount = counts.second,
                 accuracyPercent = pct,
                 component = comp
             )
-        }.sortedBy { it.accuracyPercent }
+        }.sortedWith(compareBy<TopicAccuracyRow> { it.accuracyPercent }.thenByDescending { it.answeredCount })
 
         val cognitiveRows = cognitiveStats.map { (lvl, counts) ->
             val pct = if (counts.first == 0) 0 else (counts.second * 100) / counts.first
@@ -365,7 +390,7 @@ object ItemAnalysisAnalyzer {
                 correctCount = counts.second,
                 accuracyPercent = pct
             )
-        }.sortedBy { it.accuracyPercent }
+        }.sortedWith(compareBy<CognitiveAccuracyRow> { it.accuracyPercent }.thenByDescending { it.answeredCount })
 
         val competencyRows = competencyStats.map { (code, counts) ->
             val pct = if (counts.first == 0) 0 else (counts.second * 100) / counts.first
@@ -375,7 +400,42 @@ object ItemAnalysisAnalyzer {
                 correctCount = counts.second,
                 accuracyPercent = pct
             )
-        }.sortedBy { it.accuracyPercent }
+        }.sortedWith(compareBy<CompetencyAccuracyRow> { it.accuracyPercent }.thenByDescending { it.answeredCount })
+
+        // BLEPT 50% component floor & 75% weighted general average check (GE 20%, PE 40%, SS 40%)
+        val componentStatuses = BleptComponent.entries.map { comp ->
+            val (answered, correct) = componentStats[comp] ?: (0 to 0)
+            val pct = if (answered == 0) 0 else (correct * 100) / answered
+            ComponentRatingCheck(
+                component = comp,
+                answeredCount = answered,
+                correctCount = correct,
+                accuracyPercent = pct,
+                hasData = answered > 0,
+                isBelow50Floor = answered > 0 && pct < 50
+            )
+        }
+        val activeComponents = componentStatuses.filter { it.hasData }
+        val activeWeightSum = activeComponents.sumOf { it.component.examSharePercent }
+        val weightedAvg = if (activeComponents.isEmpty() || activeWeightSum == 0) {
+            null
+        } else {
+            val weightedSum = activeComponents.sumOf { status ->
+                (status.correctCount * 100.0 / status.answeredCount) * status.component.examSharePercent
+            }
+            kotlin.math.round(weightedSum / activeWeightSum).toInt().coerceIn(0, 100)
+        }
+        val allAttempted = componentStatuses.all { it.hasData }
+        val anyBelow50 = componentStatuses.any { it.isBelow50Floor }
+        val meets75 = (weightedAvg ?: 0) >= 75
+        val ratingCheck = BleptRatingCheck(
+            componentStatuses = componentStatuses,
+            weightedGeneralAveragePercent = weightedAvg,
+            allComponentsAttempted = allAttempted,
+            anyBelow50Floor = anyBelow50,
+            meets75GeneralAverage = weightedAvg != null && meets75,
+            passesOfficialCriteria = weightedAvg != null && allAttempted && !anyBelow50 && meets75
+        )
 
         // 3. Mock Exam Trend
         val mockExamAttempts = filteredAttempts
@@ -411,10 +471,12 @@ object ItemAnalysisAnalyzer {
             overallAccuracyPercent = overallAccuracy,
             analyzedItems = analyzedList,
             componentAccuracies = componentRows,
-            subjectAccuracies = subjectRows,
+            domainAccuracies = domainRows,
+            subjectAccuracies = domainRows,
             topicAccuracies = topicRows,
             cognitiveAccuracies = cognitiveRows,
             competencyAccuracies = competencyRows,
+            ratingCheck = ratingCheck,
             mockExamTrend = mockTrend,
             averageMockScorePercent = avgMock,
             highestMockScorePercent = highestMock
