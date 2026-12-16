@@ -11,10 +11,12 @@ import com.example.data.local.ImportedSourceType
 import com.example.data.local.LinkOpenTarget
 import com.example.data.local.LinkedAppEntity
 import com.example.data.local.OfflinePageStorage
+import com.example.data.local.QuestionAttemptLogEntity
 import com.example.data.local.QuestionStatEntity
 import com.example.data.local.SaliganDao
 import com.example.data.local.SavedPdfEntity
 import com.example.data.local.SourceBookmarkEntity
+import com.example.data.local.SourceFolderStore
 import com.example.data.local.TopicProgressEntity
 import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
@@ -23,14 +25,25 @@ import com.example.domain.UrlValidationResult
 import com.example.domain.importer.ContentImportAnalysis
 import com.example.domain.importer.CustomContentCodec
 import com.example.domain.importer.DocxTextExtractor
+import com.example.domain.importer.ExistingTopicSnapshot
+import com.example.domain.importer.ImportConflictMode
 import com.example.domain.importer.ImportSkippedItem
+import com.example.domain.importer.ParsedImportedLesson
+import com.example.domain.importer.PdfFailureReason
+import com.example.domain.importer.PdfInspector
 import com.example.domain.importer.SaliganContentImporter
 import com.example.domain.model.AssessmentMode
 import com.example.domain.model.BleptComponent
 import com.example.domain.model.ComponentMockRating
 import com.example.domain.model.CuratedSource
+import com.example.domain.model.MistakeReason
 import com.example.domain.model.MockWeightedSummary
+import com.example.domain.model.NoteSection
 import com.example.domain.model.Question
+import com.example.domain.model.ReviewStatus
+import com.example.domain.model.RichLessonContent
+import com.example.domain.model.RichLessonSection
+import com.example.domain.model.StudyNoteContent
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +67,8 @@ data class DomainScoreBreakdown(
 data class RecordedAnswerDetail(
     val questionId: String,
     val selectedIndex: Int?,
-    val correctIndex: Int
+    val correctIndex: Int,
+    val topicId: String = ""
 ) {
     val isCorrect: Boolean
         get() = selectedIndex != null && selectedIndex == correctIndex
@@ -70,7 +84,9 @@ data class ExamAttemptSummary(
     val passed: Boolean,
     val domainBreakdowns: List<DomainScoreBreakdown>,
     val answerDetails: List<RecordedAnswerDetail>,
-    val completedAt: Long
+    val completedAt: Long,
+    val topicId: String = "",
+    val topicIds: List<String> = emptyList()
 ) {
     val scorePercent: Int
         get() = if (totalQuestions == 0) 0 else (correctCount * 100) / totalQuestions
@@ -81,6 +97,16 @@ data class WeakAreaItem(
     val masteryPercent: Int,
     val examSharePercent: Int,
     val weightedImpact: Int
+)
+
+data class ComponentAnalytics(
+    val component: BleptComponent,
+    val progressPercent: Int,
+    val topicsReviewed: Int,
+    val totalTopics: Int,
+    val questionsMastered: Int,
+    val totalQuestions: Int,
+    val gwaContribution: Double
 )
 
 enum class ReminderFrequency(val label: String) {
@@ -104,12 +130,14 @@ data class ContentImportSummary(
     val importedLessonsCount: Int,
     val importedQuestionsCount: Int,
     val replacedCount: Int,
-    val skippedItems: List<ImportSkippedItem>
+    val skippedItems: List<ImportSkippedItem>,
+    val mergedCount: Int = 0
 )
 
 class SaliganRepository(
     private val dao: SaliganDao,
-    val offlineStorage: OfflinePageStorage? = null
+    val offlineStorage: OfflinePageStorage? = null,
+    val sourceFolderStore: SourceFolderStore? = null
 ) {
 
     val domains: List<SyllabusDomain>
@@ -144,6 +172,15 @@ class SaliganRepository(
 
     fun observeExamAttemptById(attemptId: Long): Flow<ExamAttemptSummary?> =
         dao.observeExamAttemptById(attemptId).map { it?.toSummary() }
+
+    fun observeQuestionAttemptLogs(): Flow<List<QuestionAttemptLogEntity>> =
+        dao.observeQuestionAttemptLogs()
+
+    fun observeMistakeAttemptLogs(): Flow<List<QuestionAttemptLogEntity>> =
+        dao.observeMistakeAttemptLogs()
+
+    fun observeQuestionAttemptLogsByExamId(attemptId: Long): Flow<List<QuestionAttemptLogEntity>> =
+        dao.observeQuestionAttemptLogsByExamId(attemptId)
 
     fun observeSettings(): Flow<AppSettingsEntity> =
         dao.observeSettings().map { it ?: AppSettingsEntity() }
@@ -195,6 +232,12 @@ class SaliganRepository(
     fun importedSourceFileFor(fileName: String): File? =
         offlineStorage?.importedFileFor(fileName)
 
+    fun loadCachedDeepSynthesisJson(topicId: String): String? =
+        offlineStorage?.loadDeepSynthesisJson(topicId)
+
+    fun saveCachedDeepSynthesisJson(topicId: String, json: String): Boolean =
+        offlineStorage?.saveDeepSynthesisJson(topicId, json) ?: false
+
     suspend fun importSourceFile(
         fileName: String,
         mimeType: String?,
@@ -227,9 +270,11 @@ class SaliganRepository(
             ext == "docx" || normalizedMime.contains("wordprocessingml") -> ImportedSourceType.DOCX
             ext in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp") || normalizedMime.startsWith("image/") ->
                 ImportedSourceType.IMAGE
+            ext in setOf("txt", "md", "text") || normalizedMime.startsWith("text/") ->
+                ImportedSourceType.TEXT
             else -> return Result.failure(
                 IllegalArgumentException(
-                    "Unsupported file '$cleanName'. Pick a PDF, DOCX, image, or JSON file."
+                    "Unsupported file '$cleanName'. Pick a PDF, DOCX, image, text, or JSON file."
                 )
             )
         }
@@ -239,6 +284,7 @@ class SaliganRepository(
             ImportedSourceType.PDF -> "pdf"
             ImportedSourceType.DOCX -> "docx"
             ImportedSourceType.IMAGE -> ext.ifBlank { "png" }
+            ImportedSourceType.TEXT -> ext.ifBlank { "txt" }
             ImportedSourceType.JSON -> "json"
         }
         val storedFileName = offlineStorage?.buildImportedFileName(storedExt, now)
@@ -259,7 +305,9 @@ class SaliganRepository(
                 if (offlineStorage != null && !offlineStorage.saveImportedBytes(storedFileName, bytes)) {
                     return Result.failure(IllegalStateException("Could not save PDF into offline storage."))
                 }
-                val pageCount = countPdfPages(offlineStorage?.importedFileFor(storedFileName))
+                val savedFile = offlineStorage?.importedFileFor(storedFileName)
+                val inspection = PdfInspector.inspectForImport(savedFile)
+                val pageCount = inspection.pageCount.coerceAtLeast(countPdfPages(savedFile))
                 val entity = ImportedSourceEntity(
                     title = cleanName.substringBeforeLast('.').ifBlank { cleanName },
                     fileName = storedFileName,
@@ -271,10 +319,20 @@ class SaliganRepository(
                     importedAt = now
                 )
                 val insertedId = dao.insertImportedSource(entity)
+                val statusMsg = when {
+                    inspection.failureReason == PdfFailureReason.ENCRYPTED ->
+                        "Imported PDF \"${entity.title}\" (encrypted — open to use another PDF app)."
+                    inspection.failureReason == PdfFailureReason.CORRUPT ->
+                        "Imported PDF \"${entity.title}\" (file may be corrupt — open to inspect)."
+                    inspection.isScanned ->
+                        "Imported scanned PDF \"${entity.title}\" ($pageCount page${if (pageCount == 1) "" else "s"})."
+                    else ->
+                        "Imported PDF \"${entity.title}\" ($pageCount page${if (pageCount == 1) "" else "s"})."
+                }
                 Result.success(
                     ImportedSourceResult.StoredSource(
                         entity = entity.copy(id = insertedId),
-                        message = "Imported PDF \"${entity.title}\" ($pageCount page${if (pageCount == 1) "" else "s"})."
+                        message = statusMsg
                     )
                 )
             }
@@ -341,8 +399,76 @@ class SaliganRepository(
                 )
             }
 
+            ImportedSourceType.TEXT -> {
+                val rawText = bytes.decodeToString().trim()
+                if (rawText.isEmpty()) {
+                    return Result.failure(
+                        IllegalArgumentException("The selected text file '$cleanName' is empty.")
+                    )
+                }
+                if (offlineStorage != null && !offlineStorage.saveImportedBytes(storedFileName, bytes)) {
+                    return Result.failure(IllegalStateException("Could not save text file into offline storage."))
+                }
+                val estimatedPages = ((rawText.split(Regex("\\s+")).size + 449) / 450).coerceAtLeast(1)
+                val entity = ImportedSourceEntity(
+                    title = cleanName.substringBeforeLast('.').ifBlank { cleanName },
+                    fileName = storedFileName,
+                    sourceType = ImportedSourceType.TEXT.name,
+                    mimeType = mimeType ?: "text/plain",
+                    fileSizeBytes = bytes.size.toLong(),
+                    extractedText = rawText,
+                    pageCount = estimatedPages,
+                    importedAt = now
+                )
+                val insertedId = dao.insertImportedSource(entity)
+                Result.success(
+                    ImportedSourceResult.StoredSource(
+                        entity = entity.copy(id = insertedId),
+                        message = "Imported text \"${entity.title}\"."
+                    )
+                )
+            }
+
             ImportedSourceType.JSON -> Result.failure(IllegalStateException("Unexpected JSON branch"))
         }
+    }
+
+    suspend fun importPastedText(
+        title: String,
+        rawText: String
+    ): Result<ImportedSourceEntity> {
+        val cleanedText = rawText.trim()
+        if (cleanedText.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Paste or type some study notes first."))
+        }
+        val inferredTitle = title.trim()
+            .ifBlank {
+                cleanedText.lineSequence()
+                    .map { it.trim() }
+                    .firstOrNull { it.isNotEmpty() }
+                    ?.take(48)
+                    ?: "Pasted Study Notes"
+            }
+        val now = System.currentTimeMillis()
+        val storedFileName = offlineStorage?.buildImportedFileName("txt", now)
+            ?: "pasted_${now}.txt"
+        val bytes = cleanedText.toByteArray(Charsets.UTF_8)
+        if (offlineStorage != null && !offlineStorage.saveImportedBytes(storedFileName, bytes)) {
+            return Result.failure(IllegalStateException("Could not save pasted notes into offline storage."))
+        }
+        val estimatedPages = ((cleanedText.split(Regex("\\s+")).size + 449) / 450).coerceAtLeast(1)
+        val entity = ImportedSourceEntity(
+            title = inferredTitle,
+            fileName = storedFileName,
+            sourceType = ImportedSourceType.TEXT.name,
+            mimeType = "text/plain",
+            fileSizeBytes = bytes.size.toLong(),
+            extractedText = cleanedText,
+            pageCount = estimatedPages,
+            importedAt = now
+        )
+        val insertedId = dao.insertImportedSource(entity)
+        return Result.success(entity.copy(id = insertedId))
     }
 
     private fun countPdfPages(file: File?): Int {
@@ -359,114 +485,343 @@ class SaliganRepository(
     suspend fun deleteImportedSource(sourceId: Long) {
         val existing = dao.getImportedSourceByIdOnce(sourceId) ?: return
         offlineStorage?.deleteImportedFile(existing.fileName)
+        sourceFolderStore?.removeFolder(existing.fileName)
         dao.deleteImportedSourceById(sourceId)
+    }
+
+    suspend fun updateImportedSourceExtractedText(
+        sourceId: Long,
+        extractedText: String,
+        pageCount: Int
+    ): ImportedSourceEntity? {
+        val existing = dao.getImportedSourceByIdOnce(sourceId) ?: return null
+        val updated = existing.copy(
+            extractedText = extractedText.trim(),
+            pageCount = pageCount.coerceAtLeast(1)
+        )
+        dao.insertImportedSource(updated)
+        return updated
+    }
+
+    suspend fun saveGeneratedReviewer(
+        lessons: List<ImportedLessonEntity>,
+        questions: List<ImportedQuestionEntity>
+    ) {
+        val dedupedLessons = lessons.associateBy { it.id }.values.toList()
+        val dedupedQuestions = questions.associateBy { it.id }.values.toList()
+        if (dedupedLessons.isNotEmpty()) {
+            dao.upsertImportedLessons(dedupedLessons)
+        }
+        if (dedupedQuestions.isNotEmpty()) {
+            dao.upsertImportedQuestions(dedupedQuestions)
+        }
+        syncCustomContentCache()
+    }
+
+    suspend fun bulkUpdateReviewStatus(
+        lessonIds: Set<String>,
+        questionIds: Set<String>,
+        targetStatus: ReviewStatus
+    ): Pair<Int, Int> {
+        var updatedLessonsCount = 0
+        var updatedQuestionsCount = 0
+
+        if (lessonIds.isNotEmpty()) {
+            val updatedLessons = dao.getAllImportedLessonsOnce()
+                .filter { it.id in lessonIds }
+                .map { CustomContentCodec.withLessonReviewStatus(it, targetStatus) }
+            if (updatedLessons.isNotEmpty()) {
+                dao.upsertImportedLessons(updatedLessons)
+                updatedLessonsCount = updatedLessons.size
+            }
+        }
+
+        if (questionIds.isNotEmpty()) {
+            val updatedQuestions = dao.getAllImportedQuestionsOnce()
+                .filter { it.id in questionIds }
+                .map { it.copy(reviewStatus = targetStatus.name) }
+            if (updatedQuestions.isNotEmpty()) {
+                dao.upsertImportedQuestions(updatedQuestions)
+                updatedQuestionsCount = updatedQuestions.size
+            }
+        }
+
+        if (updatedLessonsCount > 0 || updatedQuestionsCount > 0) {
+            syncCustomContentCache()
+        }
+        return updatedLessonsCount to updatedQuestionsCount
+    }
+
+    suspend fun getImportedLessonPreviewTopic(topicId: String): SyllabusTopic? {
+        val entity = dao.getAllImportedLessonsOnce().firstOrNull {
+            it.id == topicId || it.topicId == topicId
+        } ?: return null
+        val effectiveTopicId = entity.topicId.trim().ifBlank { entity.id }
+        val resolvedDomainId = SaliganContentCatalog.resolveDomainId(entity.domainId, effectiveTopicId)
+        val rich = CustomContentCodec.deserializeRichContent(entity.richContentJson)?.let { r ->
+            if (r.topicId.isBlank()) r.copy(topicId = effectiveTopicId) else r
+        }
+        return SyllabusTopic(
+            id = entity.id,
+            domainId = resolvedDomainId,
+            code = entity.code,
+            title = entity.title,
+            summary = entity.summary,
+            estimatedMinutes = entity.estimatedMinutes,
+            studyNotes = StudyNoteContent(
+                overview = entity.overview,
+                sections = SaliganContentImporter.deserializeSections(entity.sectionsJson)
+            ),
+            keyTerms = SaliganContentImporter.deserializeKeyTerms(entity.keyTermsJson),
+            boardTips = SaliganContentImporter.deserializeStringList(entity.boardTipsJson),
+            richContent = rich
+        )
     }
 
     suspend fun inspectContentImport(rawJson: String): ContentImportAnalysis {
         syncCustomContentCache()
-        val existingTopicIds = SaliganContentCatalog.allTopics.map { it.id }.toSet()
+        val importedLessons = dao.getAllImportedLessonsOnce()
+        val importedQuestions = dao.getAllImportedQuestionsOnce()
+        val builtInTopicIds = SaliganContentCatalog.builtInTopics.map { it.id }.toSet()
+
+        val questionsByTopicId = mutableMapOf<String, MutableSet<String>>()
+        SaliganContentCatalog.allQuestions.forEach { q ->
+            questionsByTopicId.getOrPut(q.topicId) { linkedSetOf() }.add(q.id)
+        }
+        importedQuestions.forEach { q ->
+            questionsByTopicId.getOrPut(q.topicId) { linkedSetOf() }.add(q.id)
+        }
+
+        val existingTopicsById = linkedMapOf<String, ExistingTopicSnapshot>()
+        SaliganContentCatalog.allTopics.forEach { topic ->
+            val rich = topic.richContent
+            val snap = ExistingTopicSnapshot(
+                topicId = topic.id,
+                title = topic.title,
+                isBuiltIn = topic.id in builtInTopicIds,
+                hasOverview = topic.studyNotes.overview.isNotBlank(),
+                sectionsCount = topic.studyNotes.sections.size + (rich?.sections?.size ?: 0),
+                keyTermsCount = topic.keyTerms.size,
+                boardTipsCount = topic.boardTips.size,
+                flashcardsCount = rich?.flashcards?.size ?: 0,
+                highYieldTipsCount = rich?.highYieldTips?.size ?: 0,
+                commonlyConfusedCount = rich?.commonlyConfused?.size ?: 0,
+                sourcesCount = rich?.sources?.size ?: 0,
+                existingQuestionIds = questionsByTopicId[topic.id].orEmpty()
+            )
+            existingTopicsById[topic.id] = snap
+            rich?.upgradesTopicId?.takeIf { it.isNotBlank() }?.let { upId ->
+                existingTopicsById.putIfAbsent(upId, snap)
+            }
+        }
+
+        importedLessons.forEach { entity ->
+            val tid = entity.topicId.trim().ifBlank { entity.id }
+            val rich = CustomContentCodec.deserializeRichContent(entity.richContentJson)
+            val snap = ExistingTopicSnapshot(
+                topicId = tid,
+                title = entity.title,
+                isBuiltIn = tid in builtInTopicIds || rich?.upgradesTopicId in builtInTopicIds,
+                hasOverview = entity.overview.isNotBlank(),
+                sectionsCount = SaliganContentImporter.deserializeSections(entity.sectionsJson).size +
+                    (rich?.sections?.size ?: 0),
+                keyTermsCount = SaliganContentImporter.deserializeKeyTerms(entity.keyTermsJson).size,
+                boardTipsCount = SaliganContentImporter.deserializeStringList(entity.boardTipsJson).size,
+                flashcardsCount = rich?.flashcards?.size ?: 0,
+                highYieldTipsCount = rich?.highYieldTips?.size ?: 0,
+                commonlyConfusedCount = rich?.commonlyConfused?.size ?: 0,
+                sourcesCount = rich?.sources?.size ?: 0,
+                existingQuestionIds = (questionsByTopicId[entity.id].orEmpty() + questionsByTopicId[tid].orEmpty())
+            )
+            existingTopicsById.putIfAbsent(entity.id, snap)
+            existingTopicsById.putIfAbsent(tid, snap)
+            rich?.upgradesTopicId?.takeIf { it.isNotBlank() }?.let { upId ->
+                existingTopicsById.putIfAbsent(upId, snap)
+            }
+        }
+
+        val existingTopicIds = (
+            SaliganContentCatalog.allTopics.map { it.id } +
+                existingTopicsById.keys +
+                importedLessons.map { it.id }
+            ).toSet()
         val existingQuestionIds = (
             SaliganContentCatalog.allQuestions.map { it.id } +
-                dao.getAllImportedQuestionsOnce().map { it.id }
+                importedQuestions.map { it.id }
             ).toSet()
+
         return SaliganContentImporter.analyzeContentJson(
             rawJson = rawJson,
             existingTopicIds = existingTopicIds,
-            existingQuestionIds = existingQuestionIds
+            existingQuestionIds = existingQuestionIds,
+            existingTopicsById = existingTopicsById
         )
     }
 
     suspend fun commitContentImport(
         analysis: ContentImportAnalysis,
         replaceDuplicates: Boolean
+    ): ContentImportSummary = commitContentImport(
+        analysis = analysis,
+        conflictMode = if (replaceDuplicates) ImportConflictMode.REPLACE else ImportConflictMode.SKIP
+    )
+
+    suspend fun commitContentImport(
+        analysis: ContentImportAnalysis,
+        conflictMode: ImportConflictMode = ImportConflictMode.MERGE_BY_TOPIC
     ): ContentImportSummary {
         syncCustomContentCache()
         val now = System.currentTimeMillis()
-        val currentTopicIds = SaliganContentCatalog.allTopics.map { it.id }.toMutableSet()
+        val existingLessonsList = dao.getAllImportedLessonsOnce()
+        val importedLessonMap = existingLessonsList.associateBy { it.id }.toMutableMap()
+        val builtInTopicMap = SaliganContentCatalog.builtInTopics.associateBy { it.id }
+
+        val currentTopicIds = (
+            SaliganContentCatalog.allTopics.map { it.id } +
+                existingLessonsList.map { it.id } +
+                existingLessonsList.mapNotNull { it.topicId.takeIf { tid -> tid.isNotBlank() } }
+            ).toMutableSet()
         val currentQuestionIds = (
             SaliganContentCatalog.allQuestions.map { it.id } +
                 dao.getAllImportedQuestionsOnce().map { it.id }
             ).toMutableSet()
 
         val allSkipped = analysis.skippedItems.toMutableList()
-        val lessonsToUpsert = mutableListOf<ImportedLessonEntity>()
-        val questionsToUpsert = mutableListOf<ImportedQuestionEntity>()
+        val lessonsToUpsert = linkedMapOf<String, ImportedLessonEntity>()
+        val questionsToUpsert = linkedMapOf<String, ImportedQuestionEntity>()
         var replacedCount = 0
+        var mergedCount = 0
+
+        fun findMatchingImportedLesson(lesson: ParsedImportedLesson, targetTopicId: String): ImportedLessonEntity? {
+            val candidates = listOfNotNull(
+                lesson.id.takeIf { it.isNotBlank() },
+                targetTopicId.takeIf { it.isNotBlank() },
+                lesson.topicId.takeIf { it.isNotBlank() }
+            )
+            candidates.forEach { key ->
+                lessonsToUpsert[key]?.let { return it }
+                importedLessonMap[key]?.let { return it }
+            }
+            val matchInUpsert = lessonsToUpsert.values.firstOrNull { entity ->
+                val rich = CustomContentCodec.deserializeRichContent(entity.richContentJson)
+                entity.topicId == targetTopicId ||
+                    rich?.upgradesTopicId == targetTopicId ||
+                    entity.topicId == lesson.id
+            }
+            if (matchInUpsert != null) return matchInUpsert
+            return importedLessonMap.values.firstOrNull { entity ->
+                val rich = CustomContentCodec.deserializeRichContent(entity.richContentJson)
+                entity.topicId == targetTopicId ||
+                    rich?.upgradesTopicId == targetTopicId ||
+                    entity.topicId == lesson.id
+            }
+        }
 
         analysis.validLessons.forEach { lesson ->
-            val exists = lesson.id in currentTopicIds
-            if (exists && !replaceDuplicates) {
-                allSkipped.add(
-                    ImportSkippedItem(
-                        line = 0,
-                        label = lesson.title,
-                        reason = "Duplicate lesson ID '${lesson.id}' skipped"
-                    )
-                )
-            } else {
-                if (exists) replacedCount++
-                currentTopicIds.add(lesson.id)
-                lessonsToUpsert.add(
-                    ImportedLessonEntity(
-                        id = lesson.id,
-                        domainId = lesson.domainId,
-                        componentName = lesson.componentName,
-                        subjectName = lesson.subjectName,
-                        tosTopic = lesson.tosTopic,
-                        code = lesson.code,
-                        title = lesson.title,
-                        summary = lesson.summary,
-                        overview = lesson.overview,
-                        sectionsJson = SaliganContentImporter.serializeSections(lesson.sections),
-                        keyTermsJson = SaliganContentImporter.serializeKeyTerms(lesson.keyTerms),
-                        boardTipsJson = SaliganContentImporter.serializeStringList(lesson.boardTips),
-                        estimatedMinutes = lesson.estimatedMinutes,
-                        importedAt = now,
-                        richContentJson = CustomContentCodec.serializeRichContent(lesson.richContent)
-                    )
-                )
+            val targetTopicId = lesson.richContent?.upgradesTopicId
+                ?.takeIf { it.isNotBlank() }
+                ?: lesson.topicId.ifBlank { lesson.id }
+
+            when (conflictMode) {
+                ImportConflictMode.SKIP -> {
+                    val exists = lesson.id in currentTopicIds || targetTopicId in currentTopicIds
+                    if (exists) {
+                        allSkipped.add(
+                            ImportSkippedItem(
+                                line = 0,
+                                label = lesson.title,
+                                reason = "Duplicate lesson ID '${lesson.id}' skipped"
+                            )
+                        )
+                    } else {
+                        currentTopicIds.add(lesson.id)
+                        currentTopicIds.add(targetTopicId)
+                        val entity = parsedLessonToEntity(lesson, targetTopicId, now)
+                        lessonsToUpsert[entity.id] = entity
+                    }
+                }
+
+                ImportConflictMode.REPLACE -> {
+                    if (lesson.id in currentTopicIds || targetTopicId in currentTopicIds) {
+                        replacedCount++
+                    }
+                    currentTopicIds.add(lesson.id)
+                    currentTopicIds.add(targetTopicId)
+                    val entity = parsedLessonToEntity(lesson, targetTopicId, now)
+                    lessonsToUpsert[entity.id] = entity
+                }
+
+                ImportConflictMode.MERGE_BY_TOPIC -> {
+                    val existingEntity = findMatchingImportedLesson(lesson, targetTopicId)
+                    val builtInTopic = builtInTopicMap[targetTopicId] ?: builtInTopicMap[lesson.id]
+
+                    val finalEntity = when {
+                        existingEntity != null -> {
+                            mergedCount++
+                            mergeLessonIntoExistingEntity(
+                                existing = existingEntity,
+                                incoming = lesson,
+                                targetTopicId = targetTopicId,
+                                timestamp = now
+                            )
+                        }
+                        builtInTopic != null -> {
+                            mergedCount++
+                            mergeLessonWithBuiltInTopic(
+                                builtIn = builtInTopic,
+                                incoming = lesson,
+                                timestamp = now
+                            )
+                        }
+                        else -> parsedLessonToEntity(lesson, targetTopicId, now)
+                    }
+
+                    currentTopicIds.add(finalEntity.id)
+                    currentTopicIds.add(finalEntity.topicId.ifBlank { targetTopicId })
+                    lessonsToUpsert[finalEntity.id] = finalEntity
+                }
             }
         }
 
         analysis.validQuestions.forEach { q ->
+            val resolvedTopicId = q.topicId.ifBlank { q.domainId }
             val exists = q.id in currentQuestionIds
-            if (exists && !replaceDuplicates) {
-                allSkipped.add(
-                    ImportSkippedItem(
-                        line = 0,
-                        label = q.id,
-                        reason = "Duplicate question ID '${q.id}' skipped"
-                    )
-                )
-            } else {
-                if (exists) replacedCount++
-                currentQuestionIds.add(q.id)
-                questionsToUpsert.add(
-                    ImportedQuestionEntity(
-                        id = q.id,
-                        domainId = q.domainId,
-                        topicId = q.topicId,
-                        componentName = q.componentName,
-                        subjectName = q.subjectName,
-                        tosTopic = q.tosTopic,
-                        stem = q.stem,
-                        choicesJson = SaliganContentImporter.serializeStringList(q.choices),
-                        correctIndex = q.correctIndex,
-                        rationale = q.rationale,
-                        difficulty = q.difficulty.name,
-                        referenceHint = q.referenceHint,
-                        importedAt = now,
-                        competencyCode = q.competencyCode,
-                        cognitiveLevel = q.cognitiveLevel.name,
-                        reviewStatus = q.reviewStatus.name
-                    )
-                )
+            when (conflictMode) {
+                ImportConflictMode.SKIP -> {
+                    if (exists) {
+                        allSkipped.add(
+                            ImportSkippedItem(
+                                line = 0,
+                                label = q.id,
+                                reason = "Duplicate question ID '${q.id}' skipped"
+                            )
+                        )
+                    } else {
+                        currentQuestionIds.add(q.id)
+                        val entity = parsedQuestionToEntity(q, resolvedTopicId, now)
+                        questionsToUpsert[entity.id] = entity
+                    }
+                }
+
+                ImportConflictMode.REPLACE -> {
+                    if (exists) replacedCount++
+                    currentQuestionIds.add(q.id)
+                    val entity = parsedQuestionToEntity(q, resolvedTopicId, now)
+                    questionsToUpsert[entity.id] = entity
+                }
+
+                ImportConflictMode.MERGE_BY_TOPIC -> {
+                    if (!exists) {
+                        currentQuestionIds.add(q.id)
+                        val entity = parsedQuestionToEntity(q, resolvedTopicId, now)
+                        questionsToUpsert[entity.id] = entity
+                    }
+                }
             }
         }
 
-        // If replacing duplicates within the same file, keep last occurrence per primary key
-        val dedupedLessons = lessonsToUpsert.associateBy { it.id }.values.toList()
-        val dedupedQuestions = questionsToUpsert.associateBy { it.id }.values.toList()
+        val dedupedLessons = lessonsToUpsert.values.toList()
+        val dedupedQuestions = questionsToUpsert.values.toList()
 
         if (dedupedLessons.isNotEmpty()) {
             dao.upsertImportedLessons(dedupedLessons)
@@ -480,7 +835,233 @@ class SaliganRepository(
             importedLessonsCount = dedupedLessons.size,
             importedQuestionsCount = dedupedQuestions.size,
             replacedCount = replacedCount,
-            skippedItems = allSkipped
+            skippedItems = allSkipped,
+            mergedCount = mergedCount
+        )
+    }
+
+    private fun parsedLessonToEntity(
+        lesson: ParsedImportedLesson,
+        targetTopicId: String,
+        timestamp: Long
+    ): ImportedLessonEntity {
+        val rich = lesson.richContent?.let { r ->
+            if (r.topicId.isBlank()) r.copy(topicId = targetTopicId) else r
+        }
+        return ImportedLessonEntity(
+            id = lesson.id,
+            domainId = lesson.domainId,
+            componentName = lesson.componentName,
+            subjectName = lesson.subjectName,
+            tosTopic = lesson.tosTopic,
+            code = lesson.code,
+            title = lesson.title,
+            summary = lesson.summary,
+            overview = lesson.overview,
+            sectionsJson = SaliganContentImporter.serializeSections(lesson.sections),
+            keyTermsJson = SaliganContentImporter.serializeKeyTerms(lesson.keyTerms),
+            boardTipsJson = SaliganContentImporter.serializeStringList(lesson.boardTips),
+            estimatedMinutes = lesson.estimatedMinutes,
+            importedAt = timestamp,
+            richContentJson = CustomContentCodec.serializeRichContent(rich),
+            topicId = targetTopicId
+        )
+    }
+
+    private fun parsedQuestionToEntity(
+        q: com.example.domain.importer.ParsedImportedQuestion,
+        resolvedTopicId: String,
+        timestamp: Long
+    ): ImportedQuestionEntity {
+        return ImportedQuestionEntity(
+            id = q.id,
+            domainId = q.domainId,
+            topicId = resolvedTopicId,
+            componentName = q.componentName,
+            subjectName = q.subjectName,
+            tosTopic = q.tosTopic,
+            stem = q.stem,
+            choicesJson = SaliganContentImporter.serializeStringList(q.choices),
+            correctIndex = q.correctIndex,
+            rationale = q.rationale,
+            difficulty = q.difficulty.name,
+            referenceHint = q.referenceHint,
+            importedAt = timestamp,
+            competencyCode = q.competencyCode,
+            cognitiveLevel = q.cognitiveLevel.name,
+            reviewStatus = q.reviewStatus.name
+        )
+    }
+
+    private fun mergeLessonIntoExistingEntity(
+        existing: ImportedLessonEntity,
+        incoming: ParsedImportedLesson,
+        targetTopicId: String,
+        timestamp: Long
+    ): ImportedLessonEntity {
+        val existingSections = SaliganContentImporter.deserializeSections(existing.sectionsJson)
+        val mergedSections = mergeNoteSections(existingSections, incoming.sections)
+
+        val existingTerms = SaliganContentImporter.deserializeKeyTerms(existing.keyTermsJson)
+        val mergedTerms = (existingTerms + incoming.keyTerms)
+            .distinctBy { it.term.trim().lowercase() }
+
+        val existingTips = SaliganContentImporter.deserializeStringList(existing.boardTipsJson)
+        val mergedTips = (existingTips + incoming.boardTips)
+            .filter { it.isNotBlank() }
+            .distinctBy { it.trim().lowercase() }
+
+        val existingRich = CustomContentCodec.deserializeRichContent(existing.richContentJson)
+        val mergedRich = mergeRichLessonContent(existingRich, incoming.richContent, targetTopicId)
+        val existingStatus = CustomContentCodec.lessonReviewStatus(existing)
+
+        return existing.copy(
+            topicId = existing.topicId.ifBlank { targetTopicId },
+            domainId = existing.domainId.ifBlank { incoming.domainId },
+            componentName = existing.componentName.ifBlank { incoming.componentName },
+            subjectName = existing.subjectName.ifBlank { incoming.subjectName },
+            tosTopic = existing.tosTopic.ifBlank { incoming.tosTopic },
+            code = existing.code.ifBlank { incoming.code },
+            title = existing.title.ifBlank { incoming.title },
+            summary = existing.summary.ifBlank { incoming.summary },
+            overview = existing.overview.ifBlank { incoming.overview },
+            sectionsJson = SaliganContentImporter.serializeSections(mergedSections),
+            keyTermsJson = SaliganContentImporter.serializeKeyTerms(mergedTerms),
+            boardTipsJson = SaliganContentImporter.serializeStringList(mergedTips),
+            estimatedMinutes = if (existing.estimatedMinutes > 0) existing.estimatedMinutes else incoming.estimatedMinutes,
+            importedAt = timestamp,
+            richContentJson = CustomContentCodec.serializeRichContent(mergedRich, existingStatus)
+        )
+    }
+
+    private fun mergeLessonWithBuiltInTopic(
+        builtIn: SyllabusTopic,
+        incoming: ParsedImportedLesson,
+        timestamp: Long
+    ): ImportedLessonEntity {
+        val mergedSections = mergeNoteSections(builtIn.studyNotes.sections, incoming.sections)
+        val mergedTerms = (builtIn.keyTerms + incoming.keyTerms)
+            .distinctBy { it.term.trim().lowercase() }
+        val mergedTips = (builtIn.boardTips + incoming.boardTips)
+            .filter { it.isNotBlank() }
+            .distinctBy { it.trim().lowercase() }
+        val baseIncomingRich = (incoming.richContent ?: RichLessonContent(topicId = builtIn.id)).let { r ->
+            if (r.upgradesTopicId.isBlank() && incoming.id != builtIn.id) {
+                r.copy(upgradesTopicId = builtIn.id, topicId = builtIn.id)
+            } else {
+                r.copy(topicId = r.topicId.ifBlank { builtIn.id })
+            }
+        }
+        val mergedRich = mergeRichLessonContent(builtIn.richContent, baseIncomingRich, builtIn.id)
+
+        return ImportedLessonEntity(
+            id = incoming.id,
+            domainId = incoming.domainId.ifBlank { builtIn.domainId },
+            componentName = incoming.componentName,
+            subjectName = incoming.subjectName,
+            tosTopic = builtIn.title.ifBlank { incoming.tosTopic },
+            code = builtIn.code.ifBlank { incoming.code },
+            title = builtIn.title.ifBlank { incoming.title },
+            summary = builtIn.summary.ifBlank { incoming.summary },
+            overview = builtIn.studyNotes.overview.ifBlank { incoming.overview },
+            sectionsJson = SaliganContentImporter.serializeSections(mergedSections),
+            keyTermsJson = SaliganContentImporter.serializeKeyTerms(mergedTerms),
+            boardTipsJson = SaliganContentImporter.serializeStringList(mergedTips),
+            estimatedMinutes = if (incoming.estimatedMinutes > 0) incoming.estimatedMinutes else builtIn.estimatedMinutes,
+            importedAt = timestamp,
+            richContentJson = CustomContentCodec.serializeRichContent(mergedRich),
+            topicId = builtIn.id
+        )
+    }
+
+    private fun mergeNoteSections(
+        existing: List<NoteSection>,
+        incoming: List<NoteSection>
+    ): List<NoteSection> {
+        if (existing.isEmpty()) return incoming
+        if (incoming.isEmpty()) return existing
+        val byHeading = linkedMapOf<String, NoteSection>()
+        existing.forEach { sec ->
+            val key = sec.heading.trim().lowercase()
+            byHeading[key] = sec
+        }
+        incoming.forEach { sec ->
+            val key = sec.heading.trim().lowercase()
+            val prev = byHeading[key]
+            if (prev == null) {
+                byHeading[key] = sec
+            } else {
+                val mergedBullets = (prev.bulletPoints + sec.bulletPoints)
+                    .filter { it.isNotBlank() }
+                    .distinctBy { it.trim().lowercase() }
+                byHeading[key] = prev.copy(bulletPoints = mergedBullets)
+            }
+        }
+        return byHeading.values.toList()
+    }
+
+    private fun mergeRichLessonContent(
+        existing: RichLessonContent?,
+        incoming: RichLessonContent?,
+        targetTopicId: String
+    ): RichLessonContent? {
+        if (existing == null && incoming == null) return null
+        if (existing == null) return incoming?.let { if (it.topicId.isBlank()) it.copy(topicId = targetTopicId) else it }
+        if (incoming == null) return if (existing.topicId.isBlank()) existing.copy(topicId = targetTopicId) else existing
+
+        val mergedSections = mutableListOf<RichLessonSection>()
+        val seenSectionKeys = mutableMapOf<Pair<String, String>, Int>()
+        existing.sections.forEach { sec ->
+            val key = sec.type.name to sec.heading.trim().lowercase()
+            seenSectionKeys[key] = mergedSections.size
+            mergedSections += sec
+        }
+        incoming.sections.forEach { sec ->
+            val key = sec.type.name to sec.heading.trim().lowercase()
+            val idx = seenSectionKeys[key]
+            if (idx == null) {
+                seenSectionKeys[key] = mergedSections.size
+                mergedSections += sec
+            } else {
+                val prev = mergedSections[idx]
+                mergedSections[idx] = prev.copy(
+                    paragraphs = (prev.paragraphs + sec.paragraphs).distinct(),
+                    example = prev.example.ifBlank { sec.example },
+                    quickCheck = prev.quickCheck ?: sec.quickCheck
+                )
+            }
+        }
+
+        return RichLessonContent(
+            topicId = existing.topicId.ifBlank { incoming.topicId }.ifBlank { targetTopicId },
+            objectives = (existing.objectives + incoming.objectives)
+                .filter { it.isNotBlank() }
+                .distinctBy { it.trim().lowercase() },
+            hook = existing.hook.ifBlank { incoming.hook },
+            sections = mergedSections,
+            myths = (existing.myths + incoming.myths)
+                .distinctBy { it.statement.trim().lowercase() },
+            traps = (existing.traps + incoming.traps)
+                .distinctBy { it.scenario.trim().lowercase() },
+            keyPoints = (existing.keyPoints + incoming.keyPoints)
+                .filter { it.isNotBlank() }
+                .distinctBy { it.trim().lowercase() },
+            upgradesTopicId = existing.upgradesTopicId.ifBlank { incoming.upgradesTopicId },
+            learningOutcome = existing.learningOutcome.ifBlank { incoming.learningOutcome },
+            part = existing.part.ifBlank { incoming.part },
+            commonlyConfused = (existing.commonlyConfused + incoming.commonlyConfused)
+                .distinctBy { it.confusion.trim().lowercase() },
+            highYieldTips = (existing.highYieldTips + incoming.highYieldTips)
+                .distinctBy { it.text.trim().lowercase() },
+            flashcards = (existing.flashcards + incoming.flashcards)
+                .distinctBy { "${it.type.trim().lowercase()}::${it.front.trim().lowercase()}" },
+            mnemonic = existing.mnemonic.ifBlank { incoming.mnemonic },
+            unitKeyFacts = existing.unitKeyFacts ?: incoming.unitKeyFacts,
+            sources = (existing.sources + incoming.sources)
+                .distinctBy { "${it.claim.trim().lowercase()}::${it.source.trim().lowercase()}" },
+            verifyFlags = (existing.verifyFlags + incoming.verifyFlags)
+                .filter { it.isNotBlank() }
+                .distinctBy { it.trim().lowercase() }
         )
     }
 
@@ -507,6 +1088,33 @@ class SaliganRepository(
     fun hasOfflineArchive(link: LinkedAppEntity): Boolean {
         val fileName = link.archiveFileName ?: return false
         return offlineStorage?.archiveExists(fileName) ?: true
+    }
+
+    fun isGurongPinoyLink(link: LinkedAppEntity): Boolean {
+        return link.url.contains(GURONG_PINOY_HOST, ignoreCase = true) ||
+            link.title.equals(GURONG_PINOY_TITLE, ignoreCase = true)
+    }
+
+    suspend fun ensureGurongPinoyLinkedApp(): LinkedAppEntity {
+        val existing = dao.getAllLinkedAppsOnce().firstOrNull { isGurongPinoyLink(it) }
+        if (existing != null) return existing
+        val all = dao.getAllLinkedAppsOnce()
+        val nextOrder = (all.maxOfOrNull { it.sortOrder } ?: -1) + 1
+        val insertedId = dao.insertLinkedApp(
+            LinkedAppEntity(
+                title = GURONG_PINOY_TITLE,
+                url = GURONG_PINOY_URL,
+                openIn = LinkOpenTarget.IN_SALIGAN.name,
+                sortOrder = nextOrder
+            )
+        )
+        return dao.getLinkedAppByIdOnce(insertedId) ?: LinkedAppEntity(
+            id = insertedId,
+            title = GURONG_PINOY_TITLE,
+            url = GURONG_PINOY_URL,
+            openIn = LinkOpenTarget.IN_SALIGAN.name,
+            sortOrder = nextOrder
+        )
     }
 
     suspend fun addLinkedApp(
@@ -748,11 +1356,11 @@ class SaliganRepository(
         dao.upsertSettings(updated)
     }
 
-    fun computeComponentProgress(
+    fun computeComponentAnalytics(
         component: BleptComponent,
         topicProgress: Map<String, TopicProgressEntity>,
         questionStats: Map<String, QuestionStatEntity>
-    ): Int {
+    ): ComponentAnalytics {
         val compDomains = SaliganContentCatalog.domainsForComponent(component)
         val compTopics = compDomains.flatMap { it.topics }
             .filter { !it.isSupplementary && !it.isComingSoon }
@@ -762,14 +1370,30 @@ class SaliganRepository(
                 !SaliganContentCatalog.isSupplementaryTopic(q.topicId)
         }
 
-        val reviewedRatio = if (compTopics.isEmpty()) 0.0
-        else compTopics.count { topicProgress[it.id]?.isReviewed == true }.toDouble() / compTopics.size
+        val topicsReviewed = compTopics.count { topicProgress[it.id]?.isReviewed == true }
+        val questionsMastered = compQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }
 
-        val masteredRatio = if (compQuestions.isEmpty()) 0.0
-        else compQuestions.count { questionStats[it.id]?.lastAnsweredCorrect == true }.toDouble() / compQuestions.size
+        val reviewedRatio = if (compTopics.isEmpty()) 0.0 else topicsReviewed.toDouble() / compTopics.size
+        val masteredRatio = if (compQuestions.isEmpty()) 0.0 else questionsMastered.toDouble() / compQuestions.size
+        val progressPercent = ((reviewedRatio * 0.45 + masteredRatio * 0.55) * 100).toInt().coerceIn(0, 100)
+        val gwaContribution = (progressPercent * component.examSharePercent) / 100.0
 
-        return ((reviewedRatio * 0.45 + masteredRatio * 0.55) * 100).toInt().coerceIn(0, 100)
+        return ComponentAnalytics(
+            component = component,
+            progressPercent = progressPercent,
+            topicsReviewed = topicsReviewed,
+            totalTopics = compTopics.size,
+            questionsMastered = questionsMastered,
+            totalQuestions = compQuestions.size,
+            gwaContribution = gwaContribution
+        )
     }
+
+    fun computeComponentProgress(
+        component: BleptComponent,
+        topicProgress: Map<String, TopicProgressEntity>,
+        questionStats: Map<String, QuestionStatEntity>
+    ): Int = computeComponentAnalytics(component, topicProgress, questionStats).progressPercent
 
     fun computeWeakAreas(
         topicProgress: Map<String, TopicProgressEntity>,
@@ -860,6 +1484,30 @@ class SaliganRepository(
         dao.upsertTopicProgress(current.copy(personalNote = note.trim()))
     }
 
+    suspend fun saveTopicScrollPosition(topicId: String, index: Int, offset: Int) {
+        val current = dao.getTopicProgressOnce(topicId) ?: TopicProgressEntity(topicId = topicId)
+        dao.upsertTopicProgress(current.copy(scrollIndex = index, scrollOffset = offset))
+    }
+
+    suspend fun setTopicCheckpointPassed(topicId: String, checkpointLevel: Int, passed: Boolean) {
+        val current = dao.getTopicProgressOnce(topicId) ?: TopicProgressEntity(topicId = topicId)
+        val cp50 = if (checkpointLevel == 50) passed else current.checkpoint50Passed
+        val cp75 = if (checkpointLevel == 75) passed else current.checkpoint75Passed
+        val cp100 = if (checkpointLevel == 100) passed else current.checkpoint100Passed
+        
+        val shouldBeReviewed = current.isReviewed || cp100 || (cp50 && cp75)
+
+        dao.upsertTopicProgress(
+            current.copy(
+                checkpoint50Passed = cp50,
+                checkpoint75Passed = cp75,
+                checkpoint100Passed = cp100,
+                isReviewed = shouldBeReviewed,
+                lastReviewedAt = if (shouldBeReviewed && !current.isReviewed) System.currentTimeMillis() else current.lastReviewedAt
+            )
+        )
+    }
+
     suspend fun toggleQuestionBookmark(questionId: String, domainId: String) {
         val current = dao.getQuestionStatOnce(questionId)
             ?: QuestionStatEntity(questionId = questionId, domainId = domainId)
@@ -868,9 +1516,14 @@ class SaliganRepository(
 
     suspend fun recordQuestionResult(question: Question, isCorrect: Boolean) {
         val current = dao.getQuestionStatOnce(question.id)
-            ?: QuestionStatEntity(questionId = question.id, domainId = question.domainId)
+            ?: QuestionStatEntity(
+                questionId = question.id,
+                domainId = question.domainId,
+                topicId = question.topicId
+            )
         dao.upsertQuestionStat(
             current.copy(
+                topicId = current.topicId.ifBlank { question.topicId },
                 attempts = current.attempts + 1,
                 correctCount = current.correctCount + if (isCorrect) 1 else 0,
                 lastAnsweredCorrect = isCorrect,
@@ -887,31 +1540,142 @@ class SaliganRepository(
         }
     }
 
+    suspend fun logQuestionAttempt(
+        question: Question,
+        mode: AssessmentMode,
+        selectedIndex: Int,
+        timeSpentSeconds: Int,
+        examAttemptId: Long? = null,
+        answeredAt: Long = System.currentTimeMillis()
+    ): Long {
+        val entity = buildQuestionAttemptLogEntity(
+            question = question,
+            mode = mode,
+            selectedIndex = selectedIndex,
+            timeSpentSeconds = timeSpentSeconds,
+            examAttemptId = examAttemptId,
+            answeredAt = answeredAt
+        )
+        return dao.insertQuestionAttemptLog(entity)
+    }
+
+    suspend fun saveMistakeReflection(
+        logId: Long,
+        reason: MistakeReason?,
+        rememberRule: String
+    ) {
+        dao.updateMistakeReflection(
+            logId = logId,
+            mistakeReason = reason?.name.orEmpty(),
+            rememberRule = rememberRule.trim()
+        )
+    }
+
+    suspend fun saveMistakeReflectionForExamQuestion(
+        examAttemptId: Long,
+        questionId: String,
+        logId: Long?,
+        reason: MistakeReason?,
+        rememberRule: String
+    ) {
+        val reasonStr = reason?.name.orEmpty()
+        val cleanRule = rememberRule.trim()
+        if (logId != null && logId > 0L) {
+            dao.updateMistakeReflection(logId, reasonStr, cleanRule)
+            return
+        }
+        val existing = dao.getQuestionAttemptLogForExamAndQuestionOnce(examAttemptId, questionId)
+        if (existing != null) {
+            dao.updateMistakeReflection(existing.id, reasonStr, cleanRule)
+            return
+        }
+        val q = SaliganContentCatalog.findQuestion(questionId) ?: return
+        val attempt = dao.getAllExamAttemptsOnce().firstOrNull { it.id == examAttemptId }?.toSummary()
+        val detail = attempt?.answerDetails?.firstOrNull { it.questionId == questionId }
+        val selectedIndex = detail?.selectedIndex ?: -1
+        if (selectedIndex < 0) return
+        val entity = buildQuestionAttemptLogEntity(
+            question = q,
+            mode = attempt?.mode ?: AssessmentMode.PRACTICE_DRILL,
+            selectedIndex = selectedIndex,
+            timeSpentSeconds = 0,
+            examAttemptId = examAttemptId,
+            answeredAt = attempt?.completedAt ?: System.currentTimeMillis(),
+            mistakeReason = reasonStr,
+            rememberRule = cleanRule
+        )
+        dao.insertQuestionAttemptLog(entity)
+    }
+
+    private fun buildQuestionAttemptLogEntity(
+        question: Question,
+        mode: AssessmentMode,
+        selectedIndex: Int,
+        timeSpentSeconds: Int,
+        examAttemptId: Long? = null,
+        answeredAt: Long = System.currentTimeMillis(),
+        mistakeReason: String = "",
+        rememberRule: String = ""
+    ): QuestionAttemptLogEntity {
+        val resolvedDomainId = SaliganContentCatalog.resolveDomainId(question.domainId, question.topicId)
+        val domain = SaliganContentCatalog.findDomain(resolvedDomainId)
+        val component = domain?.component ?: BleptComponent.SOCIAL_STUDIES
+        val subject = domain?.shortTitle?.takeIf { it.isNotBlank() } ?: resolvedDomainId
+        val selectedAnswerText = question.choices.getOrElse(selectedIndex) { "" }
+        return QuestionAttemptLogEntity(
+            examAttemptId = examAttemptId,
+            questionId = question.id,
+            topicId = question.topicId.ifBlank { resolvedDomainId },
+            domainId = resolvedDomainId,
+            component = component.name,
+            subject = subject,
+            mode = mode.name,
+            selectedIndex = selectedIndex,
+            selectedAnswer = selectedAnswerText,
+            correctIndex = question.correctIndex,
+            isCorrect = selectedIndex == question.correctIndex,
+            timeSpentSeconds = timeSpentSeconds.coerceAtLeast(0),
+            answeredAt = answeredAt,
+            mistakeReason = mistakeReason,
+            rememberRule = rememberRule
+        )
+    }
+
     suspend fun saveExamAttempt(
         mode: AssessmentMode,
         title: String,
         questions: List<Question>,
         selectedAnswers: Map<String, Int>,
-        elapsedSeconds: Int
+        elapsedSeconds: Int,
+        questionTimeSpentSeconds: Map<String, Int> = emptyMap(),
+        alreadyLoggedQuestionLogIds: Map<String, Long> = emptyMap()
     ): Long {
         val now = System.currentTimeMillis()
         val answerDetails = questions.map { q ->
             val selected = selectedAnswers[q.id]
             val isCorrect = selected != null && selected == q.correctIndex
-            val current = dao.getQuestionStatOnce(q.id)
-                ?: QuestionStatEntity(questionId = q.id, domainId = q.domainId)
-            dao.upsertQuestionStat(
-                current.copy(
-                    attempts = current.attempts + 1,
-                    correctCount = current.correctCount + if (isCorrect) 1 else 0,
-                    lastAnsweredCorrect = isCorrect,
-                    lastAttemptedAt = now
+            if (q.id !in alreadyLoggedQuestionLogIds) {
+                val current = dao.getQuestionStatOnce(q.id)
+                    ?: QuestionStatEntity(
+                        questionId = q.id,
+                        domainId = q.domainId,
+                        topicId = q.topicId
+                    )
+                dao.upsertQuestionStat(
+                    current.copy(
+                        topicId = current.topicId.ifBlank { q.topicId },
+                        attempts = current.attempts + 1,
+                        correctCount = current.correctCount + if (isCorrect) 1 else 0,
+                        lastAnsweredCorrect = isCorrect,
+                        lastAttemptedAt = now
+                    )
                 )
-            )
+            }
             RecordedAnswerDetail(
                 questionId = q.id,
                 selectedIndex = selected,
-                correctIndex = q.correctIndex
+                correctIndex = q.correctIndex,
+                topicId = q.topicId
             )
         }
 
@@ -931,8 +1695,18 @@ class SaliganRepository(
                 DomainScoreBreakdown(domainId = domainId, correct = domainCorrect, total = domainQs.size)
             }
 
+        val distinctTopicIds = questions
+            .map { it.topicId.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val primaryTopicId = distinctTopicIds.firstOrNull().orEmpty()
+        val topicIdsSerialized = distinctTopicIds.joinToString(",")
+
         val breakdownStr = breakdowns.joinToString("|") { "${it.domainId}:${it.correct}:${it.total}" }
-        val answersStr = answerDetails.joinToString("|") { "${it.questionId}:${it.selectedIndex ?: -1}:${it.correctIndex}" }
+        val answersStr = answerDetails.joinToString("|") {
+            val safeTopic = it.topicId.replace(":", "_").replace("|", "_")
+            "${it.questionId}:${it.selectedIndex ?: -1}:${it.correctIndex}:$safeTopic"
+        }
 
         val attemptId = dao.insertExamAttempt(
             ExamAttemptEntity(
@@ -944,9 +1718,42 @@ class SaliganRepository(
                 passed = passed,
                 domainBreakdownSerialized = breakdownStr,
                 answerDetailsSerialized = answersStr,
-                completedAt = now
+                completedAt = now,
+                topicId = primaryTopicId,
+                topicIdsSerialized = topicIdsSerialized
             )
         )
+
+        val existingLogIds = alreadyLoggedQuestionLogIds.values.filter { it > 0L }
+        if (existingLogIds.isNotEmpty()) {
+            dao.attachExamAttemptIdToLogs(existingLogIds, attemptId)
+        }
+
+        val answeredToLog = questions.filter { q ->
+            q.id !in alreadyLoggedQuestionLogIds && selectedAnswers[q.id] != null
+        }
+        if (answeredToLog.isNotEmpty()) {
+            val defaultTimePerItem = if (elapsedSeconds > 0) {
+                (elapsedSeconds / answeredToLog.size).coerceAtLeast(1)
+            } else {
+                0
+            }
+            val newLogs = answeredToLog.mapNotNull { q ->
+                val selected = selectedAnswers[q.id] ?: return@mapNotNull null
+                val timeSpent = questionTimeSpentSeconds[q.id] ?: defaultTimePerItem
+                buildQuestionAttemptLogEntity(
+                    question = q,
+                    mode = mode,
+                    selectedIndex = selected,
+                    timeSpentSeconds = timeSpent,
+                    examAttemptId = attemptId,
+                    answeredAt = now
+                )
+            }
+            if (newLogs.isNotEmpty()) {
+                dao.insertQuestionAttemptLogs(newLogs)
+            }
+        }
 
         val pct = if (total == 0) 0 else (correctCount * 100) / total
         recordLastPractice(
@@ -994,6 +1801,7 @@ class SaliganRepository(
                 JSONObject().apply {
                     put("questionId", s.questionId)
                     put("domainId", s.domainId)
+                    put("topicId", s.topicId)
                     put("attempts", s.attempts)
                     put("correctCount", s.correctCount)
                     put("isBookmarked", s.isBookmarked)
@@ -1019,6 +1827,7 @@ class SaliganRepository(
         attempts.forEach { a ->
             attemptsArray.put(
                 JSONObject().apply {
+                    put("id", a.id)
                     put("mode", a.mode)
                     put("title", a.title)
                     put("totalQuestions", a.totalQuestions)
@@ -1028,10 +1837,37 @@ class SaliganRepository(
                     put("domainBreakdownSerialized", a.domainBreakdownSerialized)
                     put("answerDetailsSerialized", a.answerDetailsSerialized)
                     put("completedAt", a.completedAt)
+                    put("topicId", a.topicId)
+                    put("topicIdsSerialized", a.topicIdsSerialized)
                 }
             )
         }
         root.put("examAttempts", attemptsArray)
+
+        val attemptLogs = dao.getAllQuestionAttemptLogsOnce()
+        val attemptLogsArray = JSONArray()
+        attemptLogs.forEach { log ->
+            attemptLogsArray.put(
+                JSONObject().apply {
+                    if (log.examAttemptId != null) put("examAttemptId", log.examAttemptId)
+                    put("questionId", log.questionId)
+                    put("topicId", log.topicId)
+                    put("domainId", log.domainId)
+                    put("component", log.component)
+                    put("subject", log.subject)
+                    put("mode", log.mode)
+                    put("selectedIndex", log.selectedIndex)
+                    put("selectedAnswer", log.selectedAnswer)
+                    put("correctIndex", log.correctIndex)
+                    put("isCorrect", log.isCorrect)
+                    put("timeSpentSeconds", log.timeSpentSeconds)
+                    put("answeredAt", log.answeredAt)
+                    put("mistakeReason", log.mistakeReason)
+                    put("rememberRule", log.rememberRule)
+                }
+            )
+        }
+        root.put("questionAttemptLogs", attemptLogsArray)
 
         val linkedAppsArray = JSONArray()
         linkedApps.forEach { link ->
@@ -1085,6 +1921,9 @@ class SaliganRepository(
                     put("extractedText", src.extractedText)
                     put("pageCount", src.pageCount)
                     put("importedAt", src.importedAt)
+                    sourceFolderStore?.getFolder(src.fileName)?.let { folder ->
+                        put("folder", folder.name)
+                    }
                     val fileBase64 = offlineStorage?.readImportedBase64(src.fileName)
                     if (fileBase64 != null) {
                         put("fileBase64", fileBase64)
@@ -1149,16 +1988,20 @@ class SaliganRepository(
         root.optJSONArray("questionStats")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
+                val qId = o.getString("questionId")
                 val lastCorrect = if (o.isNull("lastAnsweredCorrect")) null else o.optBoolean("lastAnsweredCorrect")
+                val restoredTopicId = o.optString("topicId", "")
+                    .ifBlank { SaliganContentCatalog.findQuestion(qId)?.topicId.orEmpty() }
                 dao.upsertQuestionStat(
                     QuestionStatEntity(
-                        questionId = o.getString("questionId"),
+                        questionId = qId,
                         domainId = o.optString("domainId", ""),
                         attempts = o.optInt("attempts", 0),
                         correctCount = o.optInt("correctCount", 0),
                         isBookmarked = o.optBoolean("isBookmarked", false),
                         lastAnsweredCorrect = lastCorrect,
-                        lastAttemptedAt = o.optLong("lastAttemptedAt", 0L)
+                        lastAttemptedAt = o.optLong("lastAttemptedAt", 0L),
+                        topicId = restoredTopicId
                     )
                 )
                 importedRecords++
@@ -1178,10 +2021,12 @@ class SaliganRepository(
             }
         }
 
+        val importedAttemptIdMap = mutableMapOf<Long, Long>()
         root.optJSONArray("examAttempts")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                dao.insertExamAttempt(
+                val oldAttemptId = o.optLong("id", -1L)
+                val newAttemptId = dao.insertExamAttempt(
                     ExamAttemptEntity(
                         mode = o.optString("mode", AssessmentMode.PRACTICE_DRILL.name),
                         title = o.optString("title", "Imported Attempt"),
@@ -1191,11 +2036,48 @@ class SaliganRepository(
                         passed = o.optBoolean("passed", false),
                         domainBreakdownSerialized = o.optString("domainBreakdownSerialized", ""),
                         answerDetailsSerialized = o.optString("answerDetailsSerialized", ""),
-                        completedAt = o.optLong("completedAt", System.currentTimeMillis())
+                        completedAt = o.optLong("completedAt", System.currentTimeMillis()),
+                        topicId = o.optString("topicId", ""),
+                        topicIdsSerialized = o.optString("topicIdsSerialized", "")
                     )
+                )
+                if (oldAttemptId > 0L) {
+                    importedAttemptIdMap[oldAttemptId] = newAttemptId
+                }
+                importedRecords++
+            }
+        }
+
+        val restoredAttemptLogs = mutableListOf<QuestionAttemptLogEntity>()
+        root.optJSONArray("questionAttemptLogs")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val qId = o.optString("questionId", "").trim()
+                if (qId.isEmpty()) continue
+                val oldAttemptId = if (o.isNull("examAttemptId")) null else o.optLong("examAttemptId", -1L).takeIf { it > 0L }
+                val mappedAttemptId = oldAttemptId?.let { importedAttemptIdMap[it] }
+                restoredAttemptLogs += QuestionAttemptLogEntity(
+                    examAttemptId = mappedAttemptId,
+                    questionId = qId,
+                    topicId = o.optString("topicId", ""),
+                    domainId = o.optString("domainId", ""),
+                    component = o.optString("component", BleptComponent.SOCIAL_STUDIES.name),
+                    subject = o.optString("subject", ""),
+                    mode = o.optString("mode", AssessmentMode.PRACTICE_DRILL.name),
+                    selectedIndex = o.optInt("selectedIndex", 0),
+                    selectedAnswer = o.optString("selectedAnswer", ""),
+                    correctIndex = o.optInt("correctIndex", 0),
+                    isCorrect = o.optBoolean("isCorrect", false),
+                    timeSpentSeconds = o.optInt("timeSpentSeconds", 0),
+                    answeredAt = o.optLong("answeredAt", System.currentTimeMillis()),
+                    mistakeReason = o.optString("mistakeReason", ""),
+                    rememberRule = o.optString("rememberRule", "")
                 )
                 importedRecords++
             }
+        }
+        if (restoredAttemptLogs.isNotEmpty()) {
+            dao.insertQuestionAttemptLogs(restoredAttemptLogs)
         }
 
         val importedLinkIdMap = mutableMapOf<Long, Long>()
@@ -1283,6 +2165,7 @@ class SaliganRepository(
                 val ext = when (sourceTypeStr) {
                     ImportedSourceType.PDF.name -> "pdf"
                     ImportedSourceType.DOCX.name -> "docx"
+                    ImportedSourceType.TEXT.name -> "txt"
                     else -> o.optString("fileName", "bin").substringAfterLast('.', "png")
                 }
                 val restoredFileName = "restored_${batchTimestamp}_${i}.$ext"
@@ -1290,7 +2173,7 @@ class SaliganRepository(
                 val written = if (!fileBase64.isNullOrBlank()) {
                     offlineStorage?.writeImportedBase64(restoredFileName, fileBase64) ?: true
                 } else {
-                    offlineStorage == null
+                    offlineStorage == null || sourceTypeStr == ImportedSourceType.TEXT.name
                 }
                 if (written) {
                     dao.insertImportedSource(
@@ -1305,6 +2188,12 @@ class SaliganRepository(
                             importedAt = o.optLong("importedAt", batchTimestamp)
                         )
                     )
+                    val restoredFolder = o.optString("folder", "")
+                        .takeIf { it.isNotBlank() }
+                        ?.let { raw -> runCatching { BleptComponent.valueOf(raw) }.getOrNull() }
+                    if (restoredFolder != null) {
+                        sourceFolderStore?.setFolder(restoredFileName, restoredFolder)
+                    }
                     importedRecords++
                 }
             }
@@ -1460,16 +2349,29 @@ class SaliganRepository(
         } else {
             answerDetailsSerialized.split("|").mapNotNull { chunk ->
                 val parts = chunk.split(":")
-                if (parts.size == 3) {
+                if (parts.size >= 3) {
+                    val qId = parts[0]
                     val sel = parts[1].toIntOrNull() ?: -1
+                    val detailTopicId = parts.getOrNull(3).orEmpty().trim()
+                        .ifBlank { SaliganContentCatalog.findQuestion(qId)?.topicId.orEmpty() }
                     RecordedAnswerDetail(
-                        questionId = parts[0],
+                        questionId = qId,
                         selectedIndex = if (sel >= 0) sel else null,
-                        correctIndex = parts[2].toIntOrNull() ?: 0
+                        correctIndex = parts[2].toIntOrNull() ?: 0,
+                        topicId = detailTopicId
                     )
                 } else null
             }
         }
+
+        val resolvedTopicIds = topicIdsSerialized
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty {
+                answers.map { it.topicId }.filter { it.isNotEmpty() }.distinct()
+            }
+        val resolvedPrimaryTopicId = topicId.trim().ifBlank { resolvedTopicIds.firstOrNull().orEmpty() }
 
         return ExamAttemptSummary(
             id = id,
@@ -1481,7 +2383,15 @@ class SaliganRepository(
             passed = passed,
             domainBreakdowns = breakdowns,
             answerDetails = answers,
-            completedAt = completedAt
+            completedAt = completedAt,
+            topicId = resolvedPrimaryTopicId,
+            topicIds = resolvedTopicIds
         )
+    }
+
+    companion object {
+        const val GURONG_PINOY_TITLE = "Gurong Pinoy"
+        const val GURONG_PINOY_URL = "https://gurongpinoywebapp.kreisystem.cloud"
+        const val GURONG_PINOY_HOST = "gurongpinoywebapp.kreisystem.cloud"
     }
 }

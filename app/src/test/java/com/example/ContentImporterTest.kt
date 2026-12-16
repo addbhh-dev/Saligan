@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.content.SaliganContentCatalog
@@ -10,8 +11,13 @@ import com.example.data.repository.ImportedSourceResult
 import com.example.data.repository.SaliganRepository
 import com.example.domain.importer.BackupValidationResult
 import com.example.domain.importer.SaliganContentImporter
+import com.example.ui.viewmodel.AssessmentViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -443,6 +450,94 @@ class ContentImporterTest {
 
         val completeWarnings = analysis.qualityWarnings.filter { it.label == "Complete Lesson" }
         assertTrue(completeWarnings.isEmpty())
+    }
+
+    @Test
+    fun pastedMarkdownFencedAndFlexibleJsonLoadsInPracticeTab() = runBlocking {
+        val pastedAiResponse = """
+            Here is your BLEPT practice drill:
+            ```json
+            {
+              "quiz": [
+                {
+                  "domain": "The Teaching Profession",
+                  "question": "Under RA 7836, which agency regulates the licensure of professional teachers in the Philippines?",
+                  "options": {
+                    "A": "CHED",
+                    "B": "PRC Board for Professional Teachers",
+                    "C": "DepEd",
+                    "D": "TESDA"
+                  },
+                  "correctAnswer": "B",
+                  "explanation": "RA 7836 mandates the Board for Professional Teachers under PRC to oversee licensure."
+                },
+                {
+                  "subject": "Custom Unlisted Subject Name",
+                  "question": "Which article of the 1987 Constitution enshrines the Bill of Rights?",
+                  "optionA": "Article I",
+                  "optionB": "Article II",
+                  "optionC": "Article III",
+                  "optionD": "Article IV",
+                  "answer": "Article III"
+                }
+              ]
+            }
+            ```
+        """.trimIndent()
+
+        val analysis = repo.inspectContentImport(pastedAiResponse)
+        assertTrue("Expected valid analysis, fatalError=${analysis.fatalError}", analysis.canImport)
+        assertEquals(2, analysis.validQuestions.size)
+        assertEquals(0, analysis.skippedItems.size)
+
+        val summary = repo.commitContentImport(analysis, replaceDuplicates = false)
+        assertEquals(2, summary.importedQuestionsCount)
+
+        // Both imported questions appear in SaliganContentCatalog and map to valid BLEPT domains
+        val imported = SaliganContentCatalog.importedApprovedQuestions
+        assertEquals(2, imported.size)
+        val validDomainIds = SaliganContentCatalog.allBleptDomains.map { it.id }.toSet()
+        assertTrue(imported.all { it.domainId in validDomainIds })
+        assertTrue(imported.any { it.domainId == "dom_pe_a" })
+
+        // Empty selection in Practice Hub includes imported questions (no longer returns emptyList)
+        val defaultPracticePool = SaliganContentCatalog.questionsForSelectedAreaIds(emptySet())
+        assertTrue(defaultPracticePool.containsAll(imported))
+
+        // AssessmentViewModel exposes imported count and launches drills/quizzes directly on imported items
+        val vm = AssessmentViewModel(repo)
+        val hubJob = launch(Dispatchers.Main.immediate) { vm.hubState.collect {} }
+        val sessionJob = launch(Dispatchers.Main.immediate) { vm.sessionState.collect {} }
+
+        withTimeout(5_000) {
+            while (vm.hubState.value.importedQuestionsCount != 2) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(15)
+            }
+        }
+        assertEquals(2, vm.hubState.value.importedQuestionsCount)
+
+        vm.startPracticeDrill(selectedAreaIds = emptySet(), onlyImported = true, itemCount = 15)
+        withTimeout(5_000) {
+            while (!vm.sessionState.value.isActive) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(15)
+            }
+        }
+        assertEquals(2, vm.sessionState.value.questions.size)
+        assertTrue(vm.sessionState.value.questions.map { it.id }.containsAll(imported.map { it.id }))
+
+        vm.startFocusedQuiz(selectedAreaIds = emptySet(), itemCount = 10, onlyImported = true)
+        withTimeout(5_000) {
+            while (vm.sessionState.value.mode != com.example.domain.model.AssessmentMode.TOPIC_QUIZ) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(15)
+            }
+        }
+        assertEquals(2, vm.sessionState.value.questions.size)
+
+        hubJob.cancel()
+        sessionJob.cancel()
     }
 
     private fun buildMinimalDocxBytes(paragraphText: String): ByteArray {

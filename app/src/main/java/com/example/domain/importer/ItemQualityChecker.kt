@@ -396,7 +396,7 @@ object ItemQualityChecker {
 
             val hasApplicationHeading = headings.any { heading ->
                 applicationHeadingKeywords.any { kw -> kw in heading }
-            }
+            } || !rich?.commonlyConfused.isNullOrEmpty()
             if (!hasApplicationHeading) {
                 warnings += ImportSkippedItem(
                     line = 0,
@@ -407,7 +407,7 @@ object ItemQualityChecker {
 
             val hasComparisonHeading = headings.any { heading ->
                 comparisonHeadingKeywords.any { kw -> kw in heading } || vsWordRegex.containsMatchIn(heading)
-            }
+            } || !rich?.commonlyConfused.isNullOrEmpty()
             if (!hasComparisonHeading) {
                 warnings += ImportSkippedItem(
                     line = 0,
@@ -416,7 +416,7 @@ object ItemQualityChecker {
                 )
             }
 
-            if (lesson.keyTerms.isEmpty()) {
+            if (lesson.keyTerms.isEmpty() && rich?.flashcards.isNullOrEmpty()) {
                 warnings += ImportSkippedItem(
                     line = 0,
                     label = lesson.title,
@@ -424,7 +424,7 @@ object ItemQualityChecker {
                 )
             }
 
-            if (lesson.boardTips.isEmpty()) {
+            if (lesson.boardTips.isEmpty() && rich?.highYieldTips.isNullOrEmpty()) {
                 warnings += ImportSkippedItem(
                     line = 0,
                     label = lesson.title,
@@ -432,9 +432,11 @@ object ItemQualityChecker {
                 )
             }
 
+            val effectiveTopicId = lesson.topicId.ifBlank { lesson.id }
             val upgradedId = rich?.upgradesTopicId?.trim().orEmpty()
             val linkedCount = questions.count { q ->
                 q.topicId == lesson.id ||
+                    q.topicId == effectiveTopicId ||
                     (upgradedId.isNotEmpty() && q.topicId == upgradedId) ||
                     q.tosTopic.equals(lesson.id, ignoreCase = true) ||
                     q.tosTopic.equals(lesson.title, ignoreCase = true)
@@ -448,7 +450,7 @@ object ItemQualityChecker {
             }
 
             if (rich != null) {
-                if (rich.objectives.isEmpty()) {
+                if (rich.objectives.isEmpty() && rich.learningOutcome.isBlank()) {
                     warnings += ImportSkippedItem(
                         line = 0,
                         label = lesson.title,
@@ -456,29 +458,65 @@ object ItemQualityChecker {
                     )
                 }
 
-                val presentTypes = rich.sections.map { it.type }.toSet()
-                val missingTypes = RichSectionType.entries.filter { it !in presentTypes }
-                if (missingTypes.isNotEmpty()) {
+                if (rich.sections.isNotEmpty() || rich.myths.isNotEmpty() || rich.traps.isNotEmpty()) {
+                    val presentTypes = rich.sections.map { it.type }.toSet()
+                    val missingTypes = RichSectionType.entries.filter { it !in presentTypes }
+                    if (missingTypes.isNotEmpty()) {
+                        warnings += ImportSkippedItem(
+                            line = 0,
+                            label = lesson.title,
+                            reason = "Missing rich section type(s): ${missingTypes.joinToString(", ") { it.name }}"
+                        )
+                    }
+
+                    if (rich.myths.size < 3) {
+                        warnings += ImportSkippedItem(
+                            line = 0,
+                            label = lesson.title,
+                            reason = "Fewer than 3 Myth or Fact items (${rich.myths.size}/3)"
+                        )
+                    }
+
+                    if (rich.traps.size < 2) {
+                        warnings += ImportSkippedItem(
+                            line = 0,
+                            label = lesson.title,
+                            reason = "Fewer than 2 Situational Traps (${rich.traps.size}/2)"
+                        )
+                    }
+                }
+
+                if (rich.highYieldTips.isNotEmpty() && rich.highYieldTips.size !in 5..8) {
                     warnings += ImportSkippedItem(
                         line = 0,
                         label = lesson.title,
-                        reason = "Missing rich section type(s): ${missingTypes.joinToString(", ") { it.name }}"
+                        reason = "highYieldTips has ${rich.highYieldTips.size} item(s) (expected 5 to 8)"
                     )
                 }
 
-                if (rich.myths.size < 3) {
-                    warnings += ImportSkippedItem(
-                        line = 0,
-                        label = lesson.title,
-                        reason = "Fewer than 3 Myth or Fact items (${rich.myths.size}/3)"
-                    )
+                rich.commonlyConfused.forEachIndexed { idx, cc ->
+                    val tryIt = cc.tryIt ?: return@forEachIndexed
+                    if (tryIt.choices.size < 4) {
+                        warnings += ImportSkippedItem(
+                            line = 0,
+                            label = lesson.title,
+                            reason = "commonlyConfused[${idx + 1}] tryIt has fewer than 4 choices (${tryIt.choices.size})"
+                        )
+                    }
+                    if (tryIt.rationales.size < tryIt.choices.size) {
+                        warnings += ImportSkippedItem(
+                            line = 0,
+                            label = lesson.title,
+                            reason = "commonlyConfused[${idx + 1}] tryIt has fewer rationales (${tryIt.rationales.size}) than choices (${tryIt.choices.size})"
+                        )
+                    }
                 }
 
-                if (rich.traps.size < 2) {
+                if (rich.verifyFlags.isNotEmpty()) {
                     warnings += ImportSkippedItem(
                         line = 0,
                         label = lesson.title,
-                        reason = "Fewer than 2 Situational Traps (${rich.traps.size}/2)"
+                        reason = "verifyFlags (${rich.verifyFlags.size}): ${rich.verifyFlags.joinToString("; ")}"
                     )
                 }
             }

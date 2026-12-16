@@ -78,6 +78,7 @@ import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.domainAccentPalette
 import com.example.ui.components.formatTimeOfDay
+import com.example.ui.theme.LocalIsSaliganDark
 import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
 import com.example.ui.viewmodel.SettingsSection
@@ -97,6 +98,9 @@ fun SettingsBottomSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isDarkTheme = LocalIsSaliganDark.current
+    val isLightMode = state.themePreference == ThemePreference.LIGHT ||
+        (state.themePreference == ThemePreference.SYSTEM && !isDarkTheme)
 
     var showPermissionDeniedBanner by remember { mutableStateOf(false) }
     var pendingTestNotification by remember { mutableStateOf(false) }
@@ -222,7 +226,8 @@ fun SettingsBottomSheet(
             if (state.statusMessage != null) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -235,13 +240,65 @@ fun SettingsBottomSheet(
                         Text(
                             text = state.statusMessage,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { viewModel.setStatusMessage(null) }) {
                             Text("OK")
                         }
                     }
+                }
+            }
+
+            // Quick Light Mode Toggle
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            viewModel.setThemePreference(
+                                if (isLightMode) ThemePreference.DARK else ThemePreference.LIGHT
+                            )
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Light mode",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isLightMode) {
+                                "Off-white surface with navy accents"
+                            } else {
+                                "Default deep navy dark mode"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isLightMode,
+                        onCheckedChange = { checked ->
+                            viewModel.setThemePreference(
+                                if (checked) ThemePreference.LIGHT else ThemePreference.DARK
+                            )
+                        },
+                        modifier = Modifier.testTag("settings_light_mode_switch")
+                    )
                 }
             }
 
@@ -745,25 +802,17 @@ private fun SettingsAccordionCard(
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = if (expanded) {
-                MaterialTheme.colorScheme.surfaceContainerLowest
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         border = BorderStroke(
             1.dp,
-            if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant
+            if (expanded) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Surface(
-                color = if (expanded) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
@@ -784,26 +833,26 @@ private fun SettingsAccordionCard(
                         Icon(
                             imageVector = icon,
                             contentDescription = section.title,
-                            tint = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
                             text = section.title,
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Icon(
                         imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                         contentDescription = if (expanded) "Collapse ${section.title}" else "Expand ${section.title}",
-                        tint = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     Column(modifier = Modifier.padding(16.dp)) {
                         content()
                     }

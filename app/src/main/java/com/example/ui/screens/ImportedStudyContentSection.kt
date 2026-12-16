@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,8 +52,18 @@ import com.example.domain.model.BleptComponent
 import com.example.domain.model.CognitiveLevel
 import com.example.domain.model.QuestionDifficulty
 import com.example.domain.model.ReviewStatus
+import com.example.ui.components.LocalIsStarryNight
 import com.example.ui.components.SaliganPillBadge
+import com.example.ui.components.StarryCardBorder
+import com.example.ui.components.StarryCardSurface
+import com.example.ui.components.StarryGoldAccent
 import com.example.ui.components.componentAccentPalette
+import com.example.ui.components.starryDangerOutlinedButtonBorder
+import com.example.ui.components.starryDangerOutlinedButtonColors
+import com.example.ui.components.starryOutlinedButtonBorder
+import com.example.ui.components.starryOutlinedButtonColors
+import com.example.ui.components.starryTonalButtonBorder
+import com.example.ui.components.starryTonalButtonColors
 import com.example.ui.viewmodel.ImportedContentDeleteTarget
 
 @Composable
@@ -61,6 +73,9 @@ fun ImportedStudyContentHeaderCard(
     onImportContentJson: () -> Unit,
     onNewQuestion: () -> Unit,
     onNewModule: () -> Unit,
+    pendingCount: Int = 0,
+    rejectedCount: Int = 0,
+    onOpenNeedsReviewQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -153,11 +168,122 @@ fun ImportedStudyContentHeaderCard(
                 }
             }
 
+            if (onOpenNeedsReviewQueue != null && (lessonsCount > 0 || questionsCount > 0 || pendingCount > 0 || rejectedCount > 0)) {
+                val queueBadgeText = buildString {
+                    append("Needs-Review Queue")
+                    if (pendingCount > 0 || rejectedCount > 0) {
+                        append(" (")
+                        val parts = buildList {
+                            if (pendingCount > 0) add("$pendingCount pending")
+                            if (rejectedCount > 0) add("$rejectedCount rejected")
+                        }
+                        append(parts.joinToString(" • "))
+                        append(")")
+                    }
+                }
+                FilledTonalButton(
+                    onClick = onOpenNeedsReviewQueue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("sources_open_needs_review_queue_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FactCheck,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = queueBadgeText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
             if (lessonsCount == 0 && questionsCount == 0) {
                 Text(
                     text = "Import a JSON reviewer pack or create your own modules and questions here.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ApprovedLessonStudyCard(
+    lesson: ImportedLessonEntity,
+    linkedQuestionsCount: Int,
+    onRead: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val component = remember(lesson.domainId, lesson.componentName) {
+        SaliganContentCatalog.findDomain(lesson.domainId)?.component ?: when {
+            "gen" in lesson.componentName.lowercase() -> BleptComponent.GENERAL_EDUCATION
+            "prof" in lesson.componentName.lowercase() -> BleptComponent.PROFESSIONAL_EDUCATION
+            else -> BleptComponent.SOCIAL_STUDIES
+        }
+    }
+
+    val isStarry = LocalIsStarryNight.current
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isStarry) StarryCardSurface else MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        border = BorderStroke(1.dp, if (isStarry) StarryCardBorder else MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onRead)
+            .testTag("study_lesson_card_${lesson.id}")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SaliganPillBadge(
+                    text = lesson.subjectName.ifBlank { component.shortTitle },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                if (linkedQuestionsCount > 0) {
+                    SaliganPillBadge(
+                        text = "$linkedQuestionsCount Qs",
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        monospace = true
+                    )
+                }
+                SaliganPillBadge(
+                    text = "${lesson.estimatedMinutes} min",
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    monospace = true
+                )
+            }
+
+            Text(
+                text = lesson.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            if (lesson.summary.isNotBlank()) {
+                Text(
+                    text = lesson.summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -173,6 +299,8 @@ fun ImportedLessonContentCard(
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onApprove: (() -> Unit)? = null,
+    onReject: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val component = remember(lesson.domainId, lesson.componentName) {
@@ -183,11 +311,17 @@ fun ImportedLessonContentCard(
         }
     }
     val palette = componentAccentPalette(component)
+    val reviewStatus = remember(lesson.id, lesson.richContentJson) {
+        CustomContentCodec.lessonReviewStatus(lesson)
+    }
 
+    val isStarry = LocalIsStarryNight.current
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, palette.border),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isStarry) StarryCardSurface else MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        border = BorderStroke(1.dp, if (isStarry) StarryCardBorder else MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
@@ -220,6 +354,9 @@ fun ImportedLessonContentCard(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     monospace = true
                 )
+                if (reviewStatus != ReviewStatus.APPROVED) {
+                    ReviewStatusBadge(status = reviewStatus)
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -237,26 +374,64 @@ fun ImportedLessonContentCard(
                 )
             }
 
-            if (lesson.summary.isNotBlank()) {
-                Text(
-                    text = lesson.summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+
 
             FilledTonalButton(
                 onClick = onRead,
+                shape = MaterialTheme.shapes.medium,
+                colors = starryTonalButtonColors(),
+                border = starryTonalButtonBorder(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("read_lesson_${lesson.id}")
             ) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = if (isStarry) MaterialTheme.colorScheme.secondary else androidx.compose.ui.graphics.Color.Unspecified,
+                    modifier = Modifier.size(16.dp)
+                )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Read", maxLines = 1)
+            }
+
+            if (reviewStatus != ReviewStatus.APPROVED && (onApprove != null || (reviewStatus != ReviewStatus.REJECTED && onReject != null))) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (reviewStatus != ReviewStatus.REJECTED && onReject != null) {
+                        OutlinedButton(
+                            onClick = onReject,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = starryDangerOutlinedButtonColors(),
+                            border = starryDangerOutlinedButtonBorder(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("reject_lesson_${lesson.id}")
+                        ) {
+                            Text("Reject", maxLines = 1)
+                        }
+                    }
+                    if (onApprove != null) {
+                        FilledTonalButton(
+                            onClick = onApprove,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = starryTonalButtonColors(),
+                            border = starryTonalButtonBorder(),
+                            modifier = Modifier
+                                .weight(1.3f)
+                                .height(48.dp)
+                                .testTag("approve_lesson_${lesson.id}")
+                        ) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Approve module", maxLines = 1)
+                        }
+                    }
+                }
             }
 
             Row(
@@ -266,6 +441,9 @@ fun ImportedLessonContentCard(
             ) {
                 OutlinedButton(
                     onClick = onEdit,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = starryOutlinedButtonColors(),
+                    border = starryOutlinedButtonBorder(),
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -278,6 +456,9 @@ fun ImportedLessonContentCard(
                 }
                 OutlinedButton(
                     onClick = onDuplicate,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = starryOutlinedButtonColors(),
+                    border = starryOutlinedButtonBorder(),
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1.2f)
@@ -312,6 +493,8 @@ fun ImportedQuestionContentCard(
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onApprove: (() -> Unit)? = null,
+    onReject: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val component = remember(question.domainId, question.componentName) {
@@ -340,10 +523,13 @@ fun ImportedQuestionContentCard(
         CustomContentCodec.normalizeCompetencyCode(question.competencyCode)
     }
 
+    val isStarry = LocalIsStarryNight.current
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, palette.border),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isStarry) StarryCardSurface else MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        border = BorderStroke(1.dp, if (isStarry) StarryCardBorder else MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .fillMaxWidth()
             .testTag("imported_question_card_${question.id}")
@@ -376,8 +562,8 @@ fun ImportedQuestionContentCard(
                 if (cognitiveLevel != CognitiveLevel.UNTAGGED) {
                     SaliganPillBadge(
                         text = cognitiveLevel.label,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (competencyCode.isNotBlank()) {
@@ -389,11 +575,7 @@ fun ImportedQuestionContentCard(
                     )
                 }
                 if (reviewStatus != ReviewStatus.APPROVED) {
-                    SaliganPillBadge(
-                        text = reviewStatus.label,
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
+                    ReviewStatusBadge(status = reviewStatus)
                 }
             }
 
@@ -415,6 +597,44 @@ fun ImportedQuestionContentCard(
                 )
             }
 
+            if (reviewStatus != ReviewStatus.APPROVED && (onApprove != null || (reviewStatus != ReviewStatus.REJECTED && onReject != null))) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (reviewStatus != ReviewStatus.REJECTED && onReject != null) {
+                        OutlinedButton(
+                            onClick = onReject,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = starryDangerOutlinedButtonColors(),
+                            border = starryDangerOutlinedButtonBorder(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("reject_question_${question.id}")
+                        ) {
+                            Text("Reject", maxLines = 1)
+                        }
+                    }
+                    if (onApprove != null) {
+                        FilledTonalButton(
+                            onClick = onApprove,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = starryTonalButtonColors(),
+                            border = starryTonalButtonBorder(),
+                            modifier = Modifier
+                                .weight(1.3f)
+                                .height(48.dp)
+                                .testTag("approve_question_${question.id}")
+                        ) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Approve", maxLines = 1)
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -422,6 +642,9 @@ fun ImportedQuestionContentCard(
             ) {
                 OutlinedButton(
                     onClick = onEdit,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = starryOutlinedButtonColors(),
+                    border = starryOutlinedButtonBorder(),
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -434,6 +657,9 @@ fun ImportedQuestionContentCard(
                 }
                 OutlinedButton(
                     onClick = onDuplicate,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = starryOutlinedButtonColors(),
+                    border = starryOutlinedButtonBorder(),
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     modifier = Modifier
                         .weight(1.2f)

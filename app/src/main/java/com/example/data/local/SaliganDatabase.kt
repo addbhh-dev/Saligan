@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SavedPdfEntity::class,
         ImportedSourceEntity::class,
         ImportedLessonEntity::class,
-        ImportedQuestionEntity::class
+        ImportedQuestionEntity::class,
+        QuestionAttemptLogEntity::class
     ],
-    version = 8,
+    version = 11,
     exportSchema = false
 )
 abstract class SaliganDatabase : RoomDatabase() {
@@ -176,6 +177,52 @@ abstract class SaliganDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `question_stats` ADD COLUMN `topicId` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `exam_attempts` ADD COLUMN `topicId` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `exam_attempts` ADD COLUMN `topicIdsSerialized` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `imported_lessons` ADD COLUMN `topicId` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `question_attempt_logs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `examAttemptId` INTEGER,
+                        `questionId` TEXT NOT NULL,
+                        `topicId` TEXT NOT NULL,
+                        `domainId` TEXT NOT NULL,
+                        `component` TEXT NOT NULL,
+                        `subject` TEXT NOT NULL,
+                        `mode` TEXT NOT NULL,
+                        `selectedIndex` INTEGER NOT NULL,
+                        `selectedAnswer` TEXT NOT NULL DEFAULT '',
+                        `correctIndex` INTEGER NOT NULL,
+                        `isCorrect` INTEGER NOT NULL,
+                        `timeSpentSeconds` INTEGER NOT NULL,
+                        `answeredAt` INTEGER NOT NULL,
+                        `mistakeReason` TEXT NOT NULL DEFAULT '',
+                        `rememberRule` TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `topic_progress` ADD COLUMN `checkpoint50Passed` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `topic_progress` ADD COLUMN `checkpoint75Passed` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `topic_progress` ADD COLUMN `checkpoint100Passed` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `topic_progress` ADD COLUMN `scrollIndex` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `topic_progress` ADD COLUMN `scrollOffset` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var instance: SaliganDatabase? = null
 
@@ -186,7 +233,18 @@ abstract class SaliganDatabase : RoomDatabase() {
                     SaliganDatabase::class.java,
                     "saligan_offline.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9,
+                        MIGRATION_9_10,
+                        MIGRATION_10_11
+                    )
                     .build()
                     .also { instance = it }
             }

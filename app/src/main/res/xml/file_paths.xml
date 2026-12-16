@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path
+        name="saligan_pdfs"
+        path="saligan_pdfs/" />
+    <files-path
+        name="saligan_imported"
+        path="saligan_imported/" />
+    <cache-path
+        name="shared_cache"
+        path="/" />
+</paths>

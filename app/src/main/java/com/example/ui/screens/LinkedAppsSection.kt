@@ -292,7 +292,7 @@ fun LinkedAppCard(
 fun SavedPdfSourceCard(
     pdf: SavedPdfEntity,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: (() -> Unit)? = null
 ) {
     val savedLabel = remember(pdf.savedAt) { formatShortDate(pdf.savedAt) }
     Card(
@@ -343,16 +343,18 @@ fun SavedPdfSourceCard(
                     )
                 }
             }
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("saved_pdf_delete_${pdf.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.DeleteOutline,
-                    contentDescription = "Delete saved PDF ${pdf.title}"
-                )
+            if (onDelete != null) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("saved_pdf_delete_${pdf.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteOutline,
+                        contentDescription = "Delete saved PDF ${pdf.title}"
+                    )
+                }
             }
         }
     }

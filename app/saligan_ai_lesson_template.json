@@ -1,0 +1,129 @@
+{
+  "lessons": [
+    {
+      "id": "top_ge_comm_lit",
+      "upgradesTopicId": "top_ge_comm_lit",
+      "title": "Communication Skills & Literary Analysis",
+      "domainId": "dom_ge_a",
+      "component": "General Education",
+      "subject": "English",
+      "tosTopic": "Communication & Literature",
+      "code": "COMM-01",
+      "summary": "Mastery of linguistic competencies, speech mechanics, and critical literary interpretation.",
+      "overview": "Effective communication and literary analysis form the cornerstone of General Education, emphasizing both technical language proficiency and deep text evaluation.",
+      "estimatedMinutes": 15,
+      "learningOutcome": "Analyze structural mechanics and evaluate rhetorical strategies in diverse literary and technical texts.",
+      "hook": "Why do multiple-choice items on communicative competence often test pragmatics rather than rote grammar rules alone?",
+      "objectives": [
+        "Differentiate literal utterances from pragmatic speech acts.",
+        "Apply critical literary criticism frameworks to Philippine and world literature."
+      ],
+      "richSections": [
+        {
+          "type": "DEFINE",
+          "heading": "Core Linguistic & Literary Definitions",
+          "paragraphs": [
+            "Pragmatics examines how context influences meaning, distinguishing sentence grammar from speaker intent.",
+            "Literary analysis investigates how form, symbolism, and narrative structure produce thematic unity."
+          ],
+          "example": "A speaker saying 'It's cold in here' is performing an indirect speech act requesting someone to close the window."
+        },
+        {
+          "type": "EXPLAIN",
+          "heading": "Causal Mechanism & Rhetorical Strategy",
+          "paragraphs": [
+            "Authors utilize rhetorical devices (metaphor, irony, understatement) to evoke specific emotional and cognitive responses in the reader."
+          ],
+          "quickCheck": {
+            "question": "What distinguishes semantics from pragmatics?",
+            "answer": "Semantics studies literal meaning in isolation, whereas pragmatics studies meaning in context."
+          }
+        },
+        {
+          "type": "DISCUSS",
+          "heading": "Analytical Contrasts & Board Distinctions",
+          "paragraphs": [
+            "Contrast descriptive grammar (how language is spoken) with prescriptive grammar (how language ought to be spoken according to rules)."
+          ]
+        },
+        {
+          "type": "SYNTHESIZE",
+          "heading": "Board Exam Analytical Synthesis",
+          "paragraphs": [
+            "In BLEPT items, prioritize answers that analyze situational intent, audience adaptation, and contextual appropriateness."
+          ]
+        }
+      ],
+      "commonlyConfused": [
+        {
+          "confusion": "Semantics vs. Pragmatics",
+          "whyRightAnswerIsRight": "Semantics focuses on literal linguistic meaning; pragmatics factors in speaker intent and situational context."
+        }
+      ],
+      "traps": [
+        {
+          "scenario": "A situational item asks for the best response when a student misunderstands an idiom.",
+          "temptingChoice": "Correct the student's grammar immediately in front of the class.",
+          "whyWrong": "Public correction damages affective safety and ignores pragmatic context.",
+          "cue": "Look for constructivist feedback and communicative competence.",
+          "bestResponse": "Provide scaffolded contextual examples to guide the student toward appropriate usage."
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Pragmatics",
+          "definition": "The study of how context contributes to meaning."
+        },
+        {
+          "term": "Speech Act Theory",
+          "definition": "Locutionary, illocutionary, and perlocutionary acts performed through utterances."
+        }
+      ],
+      "boardTips": [
+        "Always evaluate language items based on communicative function and audience context.",
+        "Remember J.L. Austin's three dimensions of speech acts in pedagogical items."
+      ],
+      "mnemonic": "L.I.P. (Locution, Illocution, Perlocution)",
+      "unitKeyFacts": {
+        "title": "Language & Literature Quick Matrix",
+        "headers": ["Dimension", "Focus", "Key Theorist"],
+        "rows": [
+          ["Semantics", "Literal meaning", "Ferdinand de Saussure"],
+          ["Pragmatics", "Contextual intent", "J.L. Austin & John Searle"]
+        ]
+      },
+      "sources": [
+        {
+          "claim": "Pragmatic competence requires understanding speaker intent beyond literal sentence structure.",
+          "source": "Saligan Communication and Literature Framework"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "gen_q_sample_01",
+      "domainId": "dom_ge_a",
+      "topicId": "top_ge_comm_lit",
+      "stem": "Which linguistic subfield specifically analyzes how situational context and speaker intent shape the actual meaning of an utterance?",
+      "choices": [
+        "Semantics",
+        "Pragmatics",
+        "Syntax",
+        "Phonology"
+      ],
+      "correctIndex": 1,
+      "choiceRationales": [
+        "[A] Semantics deals with literal dictionary definitions and formal sentence meaning independent of context.",
+        "[B - Correct] Pragmatics studies meaning in context, accounting for speaker intention, social distance, and situational cues.",
+        "[C] Syntax governs the structural arrangement of words to form well-built phrases and sentences.",
+        "[D] Phonology studies the sound systems and phoneme patterns of a language."
+      ],
+      "sourceEvidence": "Pragmatics examines how context influences meaning, distinguishing sentence grammar from speaker intent.",
+      "difficulty": "INTERMEDIATE",
+      "cognitiveLevel": "ANALYZE",
+      "competencyCode": "GE-COMM-01",
+      "reviewStatus": "APPROVED"
+    }
+  ]
+}

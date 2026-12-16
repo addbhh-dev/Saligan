@@ -47,6 +47,9 @@ import com.example.domain.model.BleptComponent
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.componentHeaderIcon
+import com.example.ui.components.correctGreenColor
+import com.example.ui.components.correctGreenContainerColor
+import com.example.ui.components.correctGreenOnContainerColor
 import com.example.ui.components.domainAccentPalette
 import com.example.ui.components.formatDurationTimer
 import com.example.ui.components.formatRelativeDate
@@ -101,7 +104,8 @@ fun CoverageStatsScreen(
                 item {
                     Card(
                         shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -113,22 +117,23 @@ fun CoverageStatsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Overall BLEPT Readiness",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = "Weighted across Gen Ed, Prof Ed & Social Studies",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "${state.overallReadinessPercent}%",
                                     style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFamily),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
 
@@ -305,7 +310,8 @@ private fun StatSummaryPill(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(
@@ -331,6 +337,7 @@ private fun CoverageDomainRow(
 ) {
     val palette = domainAccentPalette(item.domain.id)
     val isLow = item.readinessPercent < 75 && item.questionsAttempted > 0
+    val isStrong = item.readinessPercent >= 75 && item.questionsAttempted > 0
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -360,7 +367,6 @@ private fun CoverageDomainRow(
                         text = "${item.domain.code} • ${item.domain.tosWeightPercent}%",
                         containerColor = palette.chipContainer,
                         contentColor = palette.chipText,
-                        borderColor = palette.border.copy(alpha = 0.5f),
                         monospace = true
                     )
                     Text(
@@ -374,7 +380,11 @@ private fun CoverageDomainRow(
                 Text(
                     text = "${item.readinessPercent}%",
                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFamily),
-                    color = if (isLow) MaterialTheme.colorScheme.error else palette.chipText
+                    color = when {
+                        isLow -> MaterialTheme.colorScheme.error
+                        isStrong -> correctGreenColor()
+                        else -> palette.chipText
+                    }
                 )
             }
             LinearProgressIndicator(
@@ -383,8 +393,8 @@ private fun CoverageDomainRow(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(50)),
-                color = palette.progress,
-                trackColor = palette.track,
+                color = if (isLow) MaterialTheme.colorScheme.error else palette.progress,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 strokeCap = StrokeCap.Round
             )
             Row(
@@ -451,8 +461,8 @@ private fun CoverageAttemptRow(
             Spacer(modifier = Modifier.width(8.dp))
             SaliganPillBadge(
                 text = "${attempt.scorePercent}%",
-                containerColor = if (attempt.passed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                contentColor = if (attempt.passed) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                containerColor = if (attempt.passed) correctGreenContainerColor() else MaterialTheme.colorScheme.errorContainer,
+                contentColor = if (attempt.passed) correctGreenOnContainerColor() else MaterialTheme.colorScheme.onErrorContainer,
                 monospace = true
             )
         }

@@ -146,4 +146,31 @@ interface SaliganDao {
 
     @Query("DELETE FROM imported_questions WHERE id = :questionId")
     suspend fun deleteImportedQuestionById(questionId: String)
+
+    @Query("SELECT * FROM question_attempt_logs ORDER BY answeredAt DESC, id DESC")
+    fun observeQuestionAttemptLogs(): Flow<List<QuestionAttemptLogEntity>>
+
+    @Query("SELECT * FROM question_attempt_logs WHERE isCorrect = 0 ORDER BY answeredAt DESC, id DESC")
+    fun observeMistakeAttemptLogs(): Flow<List<QuestionAttemptLogEntity>>
+
+    @Query("SELECT * FROM question_attempt_logs WHERE examAttemptId = :attemptId ORDER BY id ASC")
+    fun observeQuestionAttemptLogsByExamId(attemptId: Long): Flow<List<QuestionAttemptLogEntity>>
+
+    @Query("SELECT * FROM question_attempt_logs ORDER BY answeredAt DESC, id DESC")
+    suspend fun getAllQuestionAttemptLogsOnce(): List<QuestionAttemptLogEntity>
+
+    @Query("SELECT * FROM question_attempt_logs WHERE examAttemptId = :attemptId AND questionId = :questionId LIMIT 1")
+    suspend fun getQuestionAttemptLogForExamAndQuestionOnce(attemptId: Long, questionId: String): QuestionAttemptLogEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertQuestionAttemptLog(entity: QuestionAttemptLogEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertQuestionAttemptLogs(entities: List<QuestionAttemptLogEntity>): List<Long>
+
+    @Query("UPDATE question_attempt_logs SET examAttemptId = :attemptId WHERE id IN (:logIds)")
+    suspend fun attachExamAttemptIdToLogs(logIds: List<Long>, attemptId: Long)
+
+    @Query("UPDATE question_attempt_logs SET mistakeReason = :mistakeReason, rememberRule = :rememberRule WHERE id = :logId")
+    suspend fun updateMistakeReflection(logId: Long, mistakeReason: String, rememberRule: String)
 }

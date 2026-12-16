@@ -175,4 +175,31 @@ class LinkedAppsTest {
         assertEquals(mockSet, freshRepo.selectedAreaIdsForMode(restored, com.example.domain.model.AssessmentMode.MOCK_EXAM))
         freshDb.close()
     }
+
+    @Test
+    fun gurongPinoyEnsureIdempotentAndUsesInAppDefault() = runBlocking {
+        val created = repo.ensureGurongPinoyLinkedApp()
+        assertEquals(SaliganRepository.GURONG_PINOY_TITLE, created.title)
+        assertEquals(SaliganRepository.GURONG_PINOY_URL, created.url)
+        assertEquals(LinkOpenTarget.IN_SALIGAN.name, created.openIn)
+        assertTrue(repo.isGurongPinoyLink(created))
+
+        val secondCall = repo.ensureGurongPinoyLinkedApp()
+        assertEquals(created.id, secondCall.id)
+
+        val allLinks = repo.observeLinkedApps().first()
+        assertEquals(1, allLinks.size)
+
+        repo.updateLinkedApp(
+            linkId = created.id,
+            title = "Gurong Pinoy Portal",
+            url = SaliganRepository.GURONG_PINOY_URL,
+            openIn = LinkOpenTarget.BROWSER
+        ).getOrThrow()
+
+        val updated = repo.ensureGurongPinoyLinkedApp()
+        assertEquals(created.id, updated.id)
+        assertEquals("Gurong Pinoy Portal", updated.title)
+        assertEquals(LinkOpenTarget.BROWSER.name, updated.openIn)
+    }
 }

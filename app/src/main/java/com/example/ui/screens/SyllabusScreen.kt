@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
@@ -46,6 +45,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,12 +71,13 @@ fun SyllabusScreen(
     state: SyllabusUiState,
     onSearchQueryChange: (String) -> Unit,
     onFilterChange: (SyllabusFilter) -> Unit,
-    onToggleDomain: (String) -> Unit,
     onOpenTopic: (String) -> Unit,
     onToggleTopicBookmark: (String) -> Unit,
-    onOpenCoverageStats: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expandedComponents by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var expandedDomains by rememberSaveable { mutableStateOf(setOf<String>()) }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -97,46 +101,6 @@ fun SyllabusScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-
-            item {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(onClick = onOpenCoverageStats)
-                        .testTag("learn_open_coverage_button")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.BarChart,
-                                contentDescription = "Content coverage and stats"
-                            )
-                            Text(
-                                text = "Content Coverage & Detailed Stats",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
                 }
             }
 
@@ -211,19 +175,28 @@ fun SyllabusScreen(
                 BleptComponent.entries.forEach { component ->
                     val compDomains = state.domains.filter { it.component == component }
                     if (compDomains.isNotEmpty()) {
-                        item(key = "comp_header_${component.name}") {
-                            SyllabusComponentHeader(
+                        val isComponentExpanded = component.name in expandedComponents
+                        item(key = "comp_area_${component.name}") {
+                            SyllabusComponentAreaCard(
                                 component = component,
-                                domainCount = compDomains.size
-                            )
-                        }
-                        items(compDomains, key = { it.id }) { domain ->
-                            val expanded = domain.id in state.expandedDomainIds
-                            SyllabusDomainCard(
-                                domain = domain,
-                                expanded = expanded,
+                                domains = compDomains,
                                 progressMap = state.progressMap,
-                                onToggleExpand = { onToggleDomain(domain.id) },
+                                expanded = isComponentExpanded,
+                                onToggleExpand = {
+                                    expandedComponents = if (isComponentExpanded) {
+                                        expandedComponents - component.name
+                                    } else {
+                                        expandedComponents + component.name
+                                    }
+                                },
+                                expandedDomains = expandedDomains,
+                                onToggleDomain = { domainId ->
+                                    expandedDomains = if (domainId in expandedDomains) {
+                                        expandedDomains - domainId
+                                    } else {
+                                        expandedDomains + domainId
+                                    }
+                                },
                                 onOpenTopic = onOpenTopic,
                                 onToggleBookmark = onToggleTopicBookmark
                             )
@@ -238,49 +211,90 @@ fun SyllabusScreen(
 }
 
 @Composable
-private fun SyllabusComponentHeader(
+private fun SyllabusComponentAreaCard(
     component: BleptComponent,
-    domainCount: Int
+    domains: List<SyllabusDomain>,
+    progressMap: Map<String, TopicProgressEntity>,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    expandedDomains: Set<String>,
+    onToggleDomain: (String) -> Unit,
+    onOpenTopic: (String) -> Unit,
+    onToggleBookmark: (String) -> Unit
 ) {
     val palette = componentAccentPalette(component)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    val allComponentTopics = domains.flatMap { it.topics.filter { t -> !t.isSupplementary } }
+    val reviewedComponentTopics = allComponentTopics.count { progressMap[it.id]?.isReviewed == true }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(if (expanded) 1.5.dp else 1.dp, palette.border),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
-        ) {
-            Icon(
-                imageVector = componentHeaderIcon(component),
-                contentDescription = component.title,
-                tint = palette.icon,
-                modifier = Modifier.size(20.dp)
-            )
-            Column {
-                Text(
-                    text = component.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "${component.examSharePercent}% of rating • 150 mock items • $domainCount domains",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.chipText
-                )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                color = if (expanded) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggleExpand)
+                    .testTag("syllabus_component_${component.name.lowercase()}")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = componentHeaderIcon(component),
+                            contentDescription = component.title,
+                            tint = palette.icon,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = component.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (expanded) "Collapse area" else "Expand area",
+                        tint = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else palette.icon
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    domains.forEach { domain ->
+                        val isDomainExpanded = domain.id in expandedDomains
+                        SyllabusDomainCard(
+                            domain = domain,
+                            expanded = isDomainExpanded,
+                            progressMap = progressMap,
+                            onToggleExpand = { onToggleDomain(domain.id) },
+                            onOpenTopic = onOpenTopic,
+                            onToggleBookmark = onToggleBookmark
+                        )
+                    }
+                }
             }
         }
-        SaliganPillBadge(
-            text = "${component.examSharePercent}%",
-            containerColor = palette.chipContainer,
-            contentColor = palette.chipText,
-            borderColor = palette.border.copy(alpha = 0.5f),
-            monospace = true
-        )
     }
 }
 
@@ -304,17 +318,17 @@ private fun SyllabusDomainCard(
     }
 
     Card(
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(if (expanded) 1.5.dp else 1.dp, palette.border),
+        border = BorderStroke(if (expanded) 1.25.dp else 1.dp, palette.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Surface(
                 color = if (expanded) {
-                    MaterialTheme.colorScheme.primaryContainer
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerLowest
+                    MaterialTheme.colorScheme.surfaceContainerLow
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -324,8 +338,8 @@ private fun SyllabusDomainCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -336,12 +350,6 @@ private fun SyllabusDomainCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = componentHeaderIcon(domain.component),
-                                contentDescription = domain.component.title,
-                                tint = palette.icon,
-                                modifier = Modifier.size(18.dp)
-                            )
                             SaliganPillBadge(
                                 text = domain.code,
                                 containerColor = palette.solidBadgeContainer,
@@ -350,35 +358,22 @@ private fun SyllabusDomainCard(
                             )
                             SaliganPillBadge(
                                 text = weightBadgeText,
-                                containerColor = if (expanded) {
-                                    MaterialTheme.colorScheme.surfaceContainerLowest
-                                } else {
-                                    palette.chipContainer
-                                },
-                                contentColor = if (expanded) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    palette.chipText
-                                },
+                                containerColor = palette.chipContainer,
+                                contentColor = palette.chipText,
                                 monospace = true
                             )
                         }
                         Icon(
                             imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = if (expanded) "Collapse domain" else "Expand domain",
-                            tint = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else palette.icon
+                            contentDescription = if (expanded) "Collapse subject" else "Expand subject",
+                            tint = palette.icon
                         )
                     }
 
                     Text(
                         text = domain.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = domain.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Row(
@@ -390,24 +385,21 @@ private fun SyllabusDomainCard(
                             progress = { progress },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(6.dp)
+                                .height(5.dp)
                                 .clip(RoundedCornerShape(50)),
                             color = palette.progress,
-                            trackColor = if (expanded) {
-                                MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.5f)
-                            } else {
-                                palette.track
-                            },
+                            trackColor = palette.track,
                             strokeCap = StrokeCap.Round
                         )
+                        val hasDeepBrief = com.example.data.content.BuiltInDeepResearchData.hasDeepResearch(domain.id)
                         Text(
-                            text = if (domain.topics.isEmpty()) {
-                                "0 topics"
-                            } else {
-                                "$reviewedCount/${activeTopics.size} done"
+                            text = when {
+                                domain.topics.isEmpty() && hasDeepBrief -> "Deep brief"
+                                domain.topics.isEmpty() -> "0 topics"
+                                else -> "$reviewedCount/${activeTopics.size} done"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (expanded) MaterialTheme.colorScheme.onPrimaryContainer else palette.chipText
+                            color = palette.chipText
                         )
                     }
                 }
@@ -417,18 +409,53 @@ private fun SyllabusDomainCard(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (domain.topics.isEmpty()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                        Text(
-                            text = "Content coming soon • 0 topics added yet (${domain.tosWeightPercent}% weight • ${domain.mockItemCount} mock items)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                                .testTag("syllabus_empty_domain_${domain.id}")
-                        )
+                        val deepBriefSupplement = com.example.data.content.BuiltInDeepResearchData.findSupplement(domain.id)
+                        if (deepBriefSupplement != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenTopic(domain.id) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    .testTag("syllabus_empty_domain_${domain.id}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "${domain.code}.0  ${domain.shortTitle}: Deep Analytical Brief",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    SaliganPillBadge(
+                                        text = "Deep Research • ~${deepBriefSupplement.estimatedMinutes} min read",
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Open deep analytical brief",
+                                    tint = palette.icon,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "Content coming soon • 0 topics added yet (${domain.tosWeightPercent}% weight • ${domain.mockItemCount} mock items)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    .testTag("syllabus_empty_domain_${domain.id}")
+                            )
+                        }
                     } else {
                         domain.topics.forEach { topic ->
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             SyllabusTopicRow(
                                 topic = topic,
                                 progress = progressMap[topic.id],
@@ -453,12 +480,16 @@ private fun SyllabusTopicRow(
 ) {
     val reviewed = progress?.isReviewed == true
     val bookmarked = progress?.isBookmarked == true
+    val deepSupplement = com.example.data.content.BuiltInDeepResearchData.findSupplement(topic.id)
+    val isEffectivelyComingSoon = topic.isComingSoon && deepSupplement == null
+    val displayMinutes = maxOf(topic.estimatedMinutes, deepSupplement?.estimatedMinutes ?: 0)
+    val displayTermCount = topic.keyTerms.size + (deepSupplement?.extraTerms?.size ?: 0)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("syllabus_topic_${topic.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -467,10 +498,10 @@ private fun SyllabusTopicRow(
             imageVector = if (reviewed) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
             contentDescription = if (reviewed) "Reviewed" else "Not yet reviewed",
             tint = if (reviewed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
 
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = "${topic.code}  ${topic.title}",
                 style = MaterialTheme.typography.titleSmall,
@@ -488,22 +519,22 @@ private fun SyllabusTopicRow(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (topic.isComingSoon) {
+                    if (isEffectivelyComingSoon) {
                         SaliganPillBadge(
                             text = "Content coming soon",
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    } else if (topic.isComingSoon && deepSupplement != null) {
+                        SaliganPillBadge(
+                            text = "Deep Research",
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
             }
-            Text(
-                text = topic.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -515,10 +546,10 @@ private fun SyllabusTopicRow(
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = if (topic.isComingSoon) {
-                        "Syllabus placeholder • ${topic.keyTerms.size} key terms"
+                    text = if (isEffectivelyComingSoon) {
+                        "Syllabus placeholder • $displayTermCount key terms"
                     } else {
-                        "${topic.estimatedMinutes} min read • ${topic.keyTerms.size} key terms"
+                        "$displayMinutes min read • $displayTermCount key terms"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -533,7 +564,7 @@ private fun SyllabusTopicRow(
             Icon(
                 imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                 contentDescription = if (bookmarked) "Remove bookmark" else "Bookmark topic",
-                tint = if (bookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

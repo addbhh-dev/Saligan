@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Saligan</string>
+    <string name="video_playback_channel_name">Video &amp; Lecture Playback</string>
 </resources>

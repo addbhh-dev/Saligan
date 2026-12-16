@@ -26,12 +26,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
@@ -43,6 +45,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -83,6 +86,8 @@ import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.componentHeaderIcon
 import com.example.ui.components.formatDurationTimer
 import com.example.ui.components.formatRelativeDate
+import com.example.ui.components.saliganTranslucentDrillButtonBorder
+import com.example.ui.components.saliganTranslucentDrillButtonColors
 import com.example.ui.viewmodel.AssessmentHubUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +104,7 @@ fun PracticeHubScreen(
     onOpenAttemptResult: (Long) -> Unit,
     onOpenBankAudit: () -> Unit,
     onOpenItemAnalysis: () -> Unit,
+    onOpenMistakeLog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var activeMode by remember { mutableStateOf(AssessmentMode.PRACTICE_DRILL) }
@@ -198,6 +204,23 @@ fun PracticeHubScreen(
                             Text("Bank audit", maxLines = 1)
                         }
                     }
+
+                    OutlinedButton(
+                        onClick = onOpenMistakeLog,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("practice_mistake_log_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mistake Log", maxLines = 1)
+                    }
                 }
             }
 
@@ -250,7 +273,11 @@ fun PracticeHubScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "${selectedAreaIds.size}/$allTosAreasCount subjects • $totalSelectedQuestions Qs ready",
+                            text = if (selectedAreaIds.isEmpty()) {
+                                "All 16 subjects (mixed drill) • $totalSelectedQuestions Qs ready"
+                            } else {
+                                "${selectedAreaIds.size}/$allTosAreasCount subjects • $totalSelectedQuestions Qs ready"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -454,11 +481,6 @@ private fun ComponentSelectorCard(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = subtitleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
 
                     Icon(
@@ -608,11 +630,6 @@ private fun ComponentSelectorCard(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Text(
-                                    text = area.subtitle,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                             Text(
                                 text = if (qCount == 0) "No Qs yet" else "$qCount Qs",
@@ -630,6 +647,7 @@ private fun ComponentSelectorCard(
         }
     }
 }
+
 
 @Composable
 private fun PracticeLaunchCard(
@@ -697,6 +715,8 @@ private fun PracticeLaunchCard(
             Button(
                 onClick = { onStartPractice(selectedCountOption) },
                 enabled = totalSelectedQs > 0,
+                colors = saliganTranslucentDrillButtonColors(),
+                border = saliganTranslucentDrillButtonBorder(enabled = totalSelectedQs > 0),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -720,6 +740,8 @@ private fun PracticeLaunchCard(
                 OutlinedButton(
                     onClick = onStartWeakDrill,
                     enabled = weakQuestionsCount > 0,
+                    colors = saliganTranslucentDrillButtonColors(isSecondary = true),
+                    border = saliganTranslucentDrillButtonBorder(enabled = weakQuestionsCount > 0, isSecondary = true),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -736,6 +758,8 @@ private fun PracticeLaunchCard(
                 OutlinedButton(
                     onClick = onStartBookmarkedDrill,
                     enabled = bookmarkedQuestionsCount > 0,
+                    colors = saliganTranslucentDrillButtonColors(isSecondary = true),
+                    border = saliganTranslucentDrillButtonBorder(enabled = bookmarkedQuestionsCount > 0, isSecondary = true),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)

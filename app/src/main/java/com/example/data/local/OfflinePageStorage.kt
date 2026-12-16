@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
 import android.webkit.WebView
+import com.example.domain.ScannableTextClip
+import com.example.domain.WebScannableTextFormatter
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.ceil
@@ -28,11 +30,48 @@ class OfflinePageStorage(context: Context) {
     private val importedDir: File
         get() = File(appContext.filesDir, "saligan_imported").apply { mkdirs() }
 
+    private val videosDir: File
+        get() = File(appContext.filesDir, "saligan_videos").apply { mkdirs() }
+
+    private val stagedTextDir: File
+        get() = File(appContext.filesDir, "saligan_staged_text").apply { mkdirs() }
+
+    private val deepSynthesisDir: File
+        get() = File(appContext.filesDir, "saligan_deep_synthesis").apply { mkdirs() }
+
+    fun deepSynthesisFileFor(topicId: String): File? {
+        val safeId = topicId.trim().replace(Regex("[^a-zA-Z0-9_-]"), "_").take(80)
+        if (safeId.isBlank()) return null
+        return safeResolve(deepSynthesisDir, "deep_${safeId}.json")
+    }
+
+    fun loadDeepSynthesisJson(topicId: String): String? {
+        val file = deepSynthesisFileFor(topicId) ?: return null
+        if (!file.exists() || !file.isFile) return null
+        return runCatching { file.readText(Charsets.UTF_8).takeIf { it.isNotBlank() } }.getOrNull()
+    }
+
+    fun saveDeepSynthesisJson(topicId: String, json: String): Boolean {
+        val file = deepSynthesisFileFor(topicId) ?: return false
+        return runCatching {
+            file.writeText(json, Charsets.UTF_8)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun deleteDeepSynthesisJson(topicId: String) {
+        deepSynthesisFileFor(topicId)?.let { file ->
+            if (file.exists()) file.delete()
+        }
+    }
+
     fun archiveFileFor(fileName: String): File? = safeResolve(archivesDir, fileName)
 
     fun pdfFileFor(fileName: String): File? = safeResolve(pdfsDir, fileName)
 
     fun importedFileFor(fileName: String): File? = safeResolve(importedDir, fileName)
+
+    fun videoFileFor(fileName: String): File? = safeResolve(videosDir, fileName)
 
     fun buildArchiveFileName(linkId: Long): String = "link_${linkId}.mht"
 
@@ -42,6 +81,12 @@ class OfflinePageStorage(context: Context) {
         val safeExt = extension.lowercase().replace(Regex("[^a-z0-9]"), "").ifBlank { "bin" }
         val nonce = (System.nanoTime() % 100000L).let { if (it < 0) -it else it }
         return "imported_${timestamp}_${nonce}.$safeExt"
+    }
+
+    fun buildVideoFileName(videoId: String, extension: String = "mp4"): String {
+        val safeId = videoId.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(48).ifBlank { "vid" }
+        val safeExt = extension.lowercase().replace(Regex("[^a-z0-9]"), "").ifBlank { "mp4" }
+        return "video_${safeId}.$safeExt"
     }
 
     fun archiveExists(fileName: String?): Boolean {
@@ -60,6 +105,18 @@ class OfflinePageStorage(context: Context) {
         if (fileName.isNullOrBlank()) return false
         val file = importedFileFor(fileName) ?: return false
         return file.exists() && file.length() > 0L
+    }
+
+    fun videoExists(fileName: String?): Boolean {
+        if (fileName.isNullOrBlank()) return false
+        val file = videoFileFor(fileName) ?: return false
+        return file.exists() && file.length() > 0L
+    }
+
+    fun videoFileSizeBytes(fileName: String?): Long {
+        if (fileName.isNullOrBlank()) return 0L
+        val file = videoFileFor(fileName) ?: return 0L
+        return if (file.exists() && file.isFile) file.length() else 0L
     }
 
     fun saveImportedBytes(fileName: String, bytes: ByteArray): Boolean {
@@ -145,11 +202,49 @@ class OfflinePageStorage(context: Context) {
         }
     }
 
+    fun deleteVideoFile(fileName: String?) {
+        if (fileName.isNullOrBlank()) return
+        videoFileFor(fileName)?.let { file ->
+            if (file.exists()) file.delete()
+        }
+        videoFileFor("$fileName.tmp")?.let { tmp ->
+            if (tmp.exists()) tmp.delete()
+        }
+    }
+
+    fun stagedTextFileFor(linkId: Long): File? =
+        safeResolve(stagedTextDir, "staged_text_${linkId}.json")
+
+    fun loadStagedClips(linkId: Long): List<ScannableTextClip> {
+        val file = stagedTextFileFor(linkId) ?: return emptyList()
+        if (!file.exists() || !file.isFile) return emptyList()
+        val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+        return WebScannableTextFormatter.decodeClipsJson(raw)
+    }
+
+    fun saveStagedClips(linkId: Long, clips: List<ScannableTextClip>) {
+        val file = stagedTextFileFor(linkId) ?: return
+        if (clips.isEmpty()) {
+            if (file.exists()) file.delete()
+            return
+        }
+        runCatching {
+            file.writeText(WebScannableTextFormatter.encodeClipsJson(clips), Charsets.UTF_8)
+        }
+    }
+
+    fun clearStagedClips(linkId: Long) {
+        stagedTextFileFor(linkId)?.let { file ->
+            if (file.exists()) file.delete()
+        }
+    }
+
     fun totalStoredBytes(): Long {
         val archiveBytes = archivesDir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
         val pdfBytes = pdfsDir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
         val importedBytes = importedDir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
-        return archiveBytes + pdfBytes + importedBytes
+        val videoBytes = videosDir.listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+        return archiveBytes + pdfBytes + importedBytes + videoBytes
     }
 
     fun writeWebViewAsPdf(webView: WebView, targetFile: File): PdfRenderResult {

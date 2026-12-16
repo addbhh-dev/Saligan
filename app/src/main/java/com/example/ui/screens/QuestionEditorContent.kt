@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.domain.importer.CustomContentCodec
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -58,6 +59,10 @@ import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
+import com.example.ui.components.correctGreenColor
+import com.example.ui.components.warningAmberColor
+import com.example.ui.components.warningAmberContainerColor
+import com.example.ui.components.warningAmberOnContainerColor
 import com.example.ui.viewmodel.QuestionDraftState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -81,6 +86,7 @@ fun QuestionEditorContent(
     onSelectDifficulty: (QuestionDifficulty) -> Unit,
     onReferenceHintChange: (String) -> Unit,
     onSave: () -> Unit,
+    onSaveAndApprove: (() -> Unit)? = null,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -128,6 +134,34 @@ fun QuestionEditorContent(
                         )
                         Text(
                             text = "Adding check question linked to \"${draft.tosTopic}\". Save to return to your study module.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        }
+
+        val reviewIssue = CustomContentCodec.extractReviewReason(draft.referenceHint)
+        if (!reviewIssue.isNullOrBlank()) {
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("editor_needs_review_banner")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Flagged During AI Review",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Text(
+                            text = reviewIssue,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -507,32 +541,51 @@ fun QuestionEditorContent(
 
         // Actions
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Cancel")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (draft.reviewStatus != ReviewStatus.APPROVED && onSaveAndApprove != null) {
+                    Button(
+                        onClick = onSaveAndApprove,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("save_and_approve_question_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text("Approve & Save Question")
+                    }
                 }
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier
-                        .weight(1.4f)
-                        .height(50.dp)
-                        .testTag("save_question_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Save,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(if (draft.editingId != null) "Update Question" else "Save Question")
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = onSave,
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .height(50.dp)
+                            .testTag("save_question_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Save,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(if (draft.editingId != null) "Update Question" else "Save Question")
+                    }
                 }
             }
         }
@@ -548,18 +601,21 @@ fun LiveQualityWarningsCard(
     modifier: Modifier = Modifier
 ) {
     val hasWarnings = warnings.isNotEmpty()
+    val amber = warningAmberColor()
+    val amberContainer = warningAmberContainerColor()
+    val amberOnContainer = warningAmberOnContainerColor()
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = if (hasWarnings) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                amberContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                MaterialTheme.colorScheme.surfaceContainerLowest
             }
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = if (hasWarnings) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+            color = if (hasWarnings) amber.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -579,7 +635,7 @@ fun LiveQualityWarningsCard(
                     Icon(
                         imageVector = if (hasWarnings) Icons.Filled.Warning else Icons.Filled.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = if (hasWarnings) amber else correctGreenColor(),
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
@@ -589,7 +645,7 @@ fun LiveQualityWarningsCard(
                             "Quality checks passed"
                         },
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = if (hasWarnings) amberOnContainer else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (extraBadgeText != null) {
@@ -606,13 +662,13 @@ fun LiveQualityWarningsCard(
                 Text(
                     text = "Suggestions to strengthen board readiness (you can still save anyway):",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = amberOnContainer.copy(alpha = 0.9f)
                 )
                 warnings.forEach { warning ->
                     Text(
                         text = "• ${warning.reason}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = amberOnContainer
                     )
                 }
             } else {

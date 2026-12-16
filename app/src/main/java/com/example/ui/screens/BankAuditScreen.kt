@@ -72,7 +72,13 @@ import com.example.domain.model.Question
 import com.example.domain.model.ReviewStatus
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
+import com.example.ui.components.correctGreenColor
+import com.example.ui.components.correctGreenContainerColor
+import com.example.ui.components.correctGreenOnContainerColor
 import com.example.ui.components.saliganBaseBackground
+import com.example.ui.components.warningAmberColor
+import com.example.ui.components.warningAmberContainerColor
+import com.example.ui.components.warningAmberOnContainerColor
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.viewmodel.BankAuditUiState
 import java.util.Locale
@@ -190,7 +196,7 @@ fun BankAuditScreen(
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = correctGreenColor()
                                 )
                                 Text(
                                     text = "No quality warnings found across all ${report.totalQuestions} items.",
@@ -281,7 +287,8 @@ fun BankAuditScreen(
 private fun AuditSummaryCard(report: BankAuditReport) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("bank_audit_summary_card")
@@ -297,18 +304,18 @@ private fun AuditSummaryCard(report: BankAuditReport) {
                 Icon(
                     imageVector = Icons.Filled.FactCheck,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Full Question Bank Quality Audit",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "${report.builtInCount} built-in + ${report.importedCount} imported (includes Pending & Rejected)",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -340,20 +347,20 @@ private fun AuditSummaryCard(report: BankAuditReport) {
             ) {
                 SaliganPillBadge(
                     text = "Approved: ${report.approvedCount}",
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = correctGreenContainerColor(),
+                    contentColor = correctGreenOnContainerColor(),
                     monospace = true
                 )
                 SaliganPillBadge(
                     text = "Pending: ${report.pendingCount}",
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = warningAmberContainerColor(),
+                    contentColor = warningAmberOnContainerColor(),
                     monospace = true
                 )
                 SaliganPillBadge(
                     text = "Rejected: ${report.rejectedCount}",
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     monospace = true
                 )
             }
@@ -369,7 +376,8 @@ private fun AuditMetricTile(
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
     ) {
         Column(
@@ -427,12 +435,12 @@ private fun CognitiveBreakdownCard(report: BankAuditReport) {
                 SaliganPillBadge(
                     text = "APPLY+ $applyPctStr",
                     containerColor = if (report.meetsApplyTarget) {
-                        MaterialTheme.colorScheme.primaryContainer
+                        correctGreenContainerColor()
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
                     contentColor = if (report.meetsApplyTarget) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                        correctGreenOnContainerColor()
                     } else {
                         MaterialTheme.colorScheme.onErrorContainer
                     },
@@ -453,7 +461,7 @@ private fun CognitiveRowBar(row: CognitiveBreakdownRow) {
     val barColor = when {
         row.level == CognitiveLevel.UNTAGGED -> MaterialTheme.colorScheme.outline
         row.level.isApplyOrHigher -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -478,7 +486,7 @@ private fun CognitiveRowBar(row: CognitiveBreakdownRow) {
                 .height(6.dp)
                 .clip(RoundedCornerShape(50)),
             color = barColor,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
             strokeCap = StrokeCap.Round
         )
     }
@@ -514,7 +522,7 @@ private fun WarningCategoryCard(
                 Icon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = warningAmberColor(),
                     modifier = Modifier.size(20.dp)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -531,8 +539,8 @@ private fun WarningCategoryCard(
                 }
                 SaliganPillBadge(
                     text = "${group.count}",
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = warningAmberContainerColor(),
+                    contentColor = warningAmberOnContainerColor(),
                     monospace = true
                 )
                 Icon(
@@ -546,7 +554,7 @@ private fun WarningCategoryCard(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     val displayed = group.entries.take(60)
                     displayed.forEach { entry ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val item = entry.item
                         Row(
                             modifier = Modifier
@@ -578,7 +586,7 @@ private fun WarningCategoryCard(
                                 Text(
                                     text = entry.warning.reason,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = warningAmberColor()
                                 )
                                 if (item != null) {
                                     Text(
@@ -675,7 +683,7 @@ private fun TosTopicCoverageCard(row: TosTopicCoverageRow) {
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("audit_tos_topic_${row.topicId}")

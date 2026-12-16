@@ -138,7 +138,12 @@ class RichLessonTest {
         v7Helper.close()
 
         val migratedDb = Room.databaseBuilder(context, SaliganDatabase::class.java, dbName)
-            .addMigrations(SaliganDatabase.MIGRATION_7_8)
+            .addMigrations(
+                SaliganDatabase.MIGRATION_7_8,
+                SaliganDatabase.MIGRATION_8_9,
+                SaliganDatabase.MIGRATION_9_10,
+                SaliganDatabase.MIGRATION_10_11
+            )
             .allowMainThreadQueries()
             .build()
 

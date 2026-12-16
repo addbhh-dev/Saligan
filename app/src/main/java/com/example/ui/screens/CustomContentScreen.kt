@@ -133,6 +133,7 @@ fun CustomContentScreen(
                         onSelectDifficulty = viewModel::updateQuestionDifficulty,
                         onReferenceHintChange = viewModel::updateQuestionReferenceHint,
                         onSave = viewModel::saveQuestionDraft,
+                        onSaveAndApprove = viewModel::saveAndApproveQuestionDraft,
                         onCancel = {
                             if (canReturnToLesson) {
                                 viewModel.returnToLessonEditorFromQuestion()

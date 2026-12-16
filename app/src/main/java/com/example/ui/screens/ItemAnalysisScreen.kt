@@ -94,15 +94,16 @@ import com.example.domain.analysis.TopicAccuracyRow
 import com.example.domain.model.CognitiveLevel
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
-import com.example.ui.components.componentHeaderIcon
+import com.example.ui.components.correctGreenColor
+import com.example.ui.components.correctGreenContainerColor
+import com.example.ui.components.correctGreenOnContainerColor
 import com.example.ui.components.formatRelativeDate
 import com.example.ui.components.saliganBaseBackground
-import com.example.ui.theme.LightSkyHighlight
-import com.example.ui.theme.MutedBlueGray
-import com.example.ui.theme.PastelBluePrimary
-import com.example.ui.theme.PastelMintCorrect
-import com.example.ui.theme.SoftCoralWeak
-import com.example.ui.theme.SoftWhiteText
+import com.example.ui.components.saliganTranslucentDrillButtonBorder
+import com.example.ui.components.saliganTranslucentDrillButtonColors
+import com.example.ui.components.warningAmberColor
+import com.example.ui.components.warningAmberContainerColor
+import com.example.ui.components.warningAmberOnContainerColor
 import com.example.ui.viewmodel.ItemAnalysisTab
 import com.example.ui.viewmodel.ItemAnalysisUiState
 import com.example.ui.viewmodel.ItemSortOption
@@ -362,7 +363,8 @@ private fun EmptyAnalysisView(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 24.dp)
@@ -383,7 +385,7 @@ private fun EmptyAnalysisView(
                 Icon(
                     imageVector = Icons.Filled.Analytics,
                     contentDescription = null,
-                    tint = PastelBluePrimary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(48.dp)
                 )
             }
@@ -391,13 +393,13 @@ private fun EmptyAnalysisView(
             Text(
                 text = "No assessment analysis yet",
                 style = MaterialTheme.typography.titleLarge,
-                color = SoftWhiteText
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
                 text = "Item analysis and topic accuracy appear automatically after you complete a few practice sessions, quizzes, or mock exams.\n\nStart a quick drill to track your performance, distractor patterns, and difficulty flags.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedBlueGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
@@ -405,10 +407,8 @@ private fun EmptyAnalysisView(
 
             Button(
                 onClick = onStartDrill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PastelBluePrimary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
+                colors = saliganTranslucentDrillButtonColors(),
+                border = saliganTranslucentDrillButtonBorder(),
                 modifier = Modifier
                     .height(48.dp)
                     .testTag("start_drill_empty_button")
@@ -556,7 +556,8 @@ private fun ItemAnalysisSummaryCard(state: ItemAnalysisUiState) {
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -568,7 +569,7 @@ private fun ItemAnalysisSummaryCard(state: ItemAnalysisUiState) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Item Performance Diagnostics",
                         style = MaterialTheme.typography.titleMedium,
@@ -580,6 +581,7 @@ private fun ItemAnalysisSummaryCard(state: ItemAnalysisUiState) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 SaliganPillBadge(
                     text = "${state.report.overallAccuracyPercent}% Accuracy",
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -587,7 +589,7 @@ private fun ItemAnalysisSummaryCard(state: ItemAnalysisUiState) {
                 )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -596,22 +598,22 @@ private fun ItemAnalysisSummaryCard(state: ItemAnalysisUiState) {
                 DiagnosticStatBox(
                     title = "Too hard (<30%)",
                     count = tooHardCount,
-                    accentColor = SoftCoralWeak
+                    accentColor = MaterialTheme.colorScheme.error
                 )
                 DiagnosticStatBox(
                     title = "Too easy (>90%)",
                     count = tooEasyCount,
-                    accentColor = LightSkyHighlight
+                    accentColor = MaterialTheme.colorScheme.primary
                 )
                 DiagnosticStatBox(
                     title = "Strong distractor",
                     count = strongDistractorCount,
-                    accentColor = SoftCoralWeak
+                    accentColor = warningAmberColor()
                 )
                 DiagnosticStatBox(
                     title = "Unused distractor",
                     count = unusedDistractorCount,
-                    accentColor = MutedBlueGray
+                    accentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -652,8 +654,8 @@ private fun AnalyzedItemCard(
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
@@ -672,7 +674,8 @@ private fun AnalyzedItemCard(
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
                     SaliganPillBadge(
                         text = item.component.title,
@@ -703,7 +706,7 @@ private fun AnalyzedItemCard(
                         Icon(
                             imageVector = Icons.Filled.Bookmark,
                             contentDescription = "Bookmarked",
-                            tint = PastelBluePrimary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -727,10 +730,10 @@ private fun AnalyzedItemCard(
                 ) {
                     item.flags.forEach { flag ->
                         val (bgColor, textColor) = when (flag) {
-                            ItemAnalysisFlag.TOO_HARD -> SoftCoralWeak.copy(alpha = 0.18f) to SoftCoralWeak
-                            ItemAnalysisFlag.TOO_EASY -> LightSkyHighlight.copy(alpha = 0.18f) to LightSkyHighlight
-                            ItemAnalysisFlag.STRONG_DISTRACTOR -> SoftCoralWeak.copy(alpha = 0.18f) to SoftCoralWeak
-                            ItemAnalysisFlag.UNUSED_DISTRACTOR -> MutedBlueGray.copy(alpha = 0.18f) to MutedBlueGray
+                            ItemAnalysisFlag.TOO_HARD -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                            ItemAnalysisFlag.TOO_EASY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                            ItemAnalysisFlag.STRONG_DISTRACTOR -> warningAmberContainerColor() to warningAmberOnContainerColor()
+                            ItemAnalysisFlag.UNUSED_DISTRACTOR -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         SaliganPillBadge(
                             text = flag.label,
@@ -741,7 +744,7 @@ private fun AnalyzedItemCard(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             // Metrics Row: Times seen, Accuracy %, Choice Pick summary
             Row(
@@ -764,9 +767,9 @@ private fun AnalyzedItemCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val accuracyColor = when {
-                        item.accuracyPercent >= 75 -> PastelMintCorrect
-                        item.accuracyPercent < 40 -> SoftCoralWeak
-                        else -> PastelBluePrimary
+                        item.accuracyPercent >= 75 -> correctGreenColor()
+                        item.accuracyPercent < 40 -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.primary
                     }
                     Text(
                         text = "${item.accuracyPercent}% correct (${item.correctCount}/${item.timesSeen})",
@@ -783,7 +786,7 @@ private fun AnalyzedItemCard(
                         val picks = item.choicePickCounts.getOrElse(idx) { 0 }
                         val isKey = idx == item.question.correctIndex
                         val label = "${letters.getOrElse(idx) { "$idx" }}${if (isKey) "*" else ""}:$picks"
-                        val tagColor = if (isKey) PastelMintCorrect else MaterialTheme.colorScheme.onSurfaceVariant
+                        val tagColor = if (isKey) correctGreenColor() else MaterialTheme.colorScheme.onSurfaceVariant
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
@@ -816,7 +819,8 @@ private fun TopicLevelContent(
         item {
             Card(
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -834,7 +838,7 @@ private fun TopicLevelContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     state.report.componentAccuracies.forEach { row ->
                         AccuracyProgressRow(row = row)
@@ -847,7 +851,8 @@ private fun TopicLevelContent(
         item {
             Card(
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -859,7 +864,7 @@ private fun TopicLevelContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     state.report.domainAccuracies.forEach { row ->
                         AccuracyProgressRow(row = row)
@@ -872,7 +877,8 @@ private fun TopicLevelContent(
         item {
             Card(
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -895,7 +901,7 @@ private fun TopicLevelContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     state.report.topicAccuracies.forEach { row ->
                         val topicObj = SaliganContentCatalog.findTopic(row.id)
@@ -915,7 +921,8 @@ private fun TopicLevelContent(
             item {
                 Card(
                     shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -927,7 +934,7 @@ private fun TopicLevelContent(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         state.report.cognitiveAccuracies.forEach { row ->
                             Row(
@@ -949,8 +956,16 @@ private fun TopicLevelContent(
                                 }
                                 SaliganPillBadge(
                                     text = "${row.accuracyPercent}%",
-                                    containerColor = if (row.accuracyPercent >= 75) PastelMintCorrect.copy(alpha = 0.2f) else SoftCoralWeak.copy(alpha = 0.2f),
-                                    contentColor = if (row.accuracyPercent >= 75) PastelMintCorrect else SoftCoralWeak
+                                    containerColor = if (row.accuracyPercent >= 75) {
+                                        correctGreenContainerColor()
+                                    } else {
+                                        MaterialTheme.colorScheme.errorContainer
+                                    },
+                                    contentColor = if (row.accuracyPercent >= 75) {
+                                        correctGreenOnContainerColor()
+                                    } else {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    }
                                 )
                             }
                         }
@@ -964,7 +979,8 @@ private fun TopicLevelContent(
             item {
                 Card(
                     shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -976,7 +992,7 @@ private fun TopicLevelContent(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         state.report.competencyAccuracies.forEach { row ->
                             Row(
@@ -999,8 +1015,16 @@ private fun TopicLevelContent(
                                 }
                                 SaliganPillBadge(
                                     text = "${row.accuracyPercent}%",
-                                    containerColor = if (row.accuracyPercent >= 75) PastelMintCorrect.copy(alpha = 0.2f) else SoftCoralWeak.copy(alpha = 0.2f),
-                                    contentColor = if (row.accuracyPercent >= 75) PastelMintCorrect else SoftCoralWeak
+                                    containerColor = if (row.accuracyPercent >= 75) {
+                                        correctGreenContainerColor()
+                                    } else {
+                                        MaterialTheme.colorScheme.errorContainer
+                                    },
+                                    contentColor = if (row.accuracyPercent >= 75) {
+                                        correctGreenOnContainerColor()
+                                    } else {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    }
                                 )
                             }
                         }
@@ -1038,13 +1062,13 @@ private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(
             1.dp,
             if (weightedAvg != null && !overallPassed) {
-                SoftCoralWeak.copy(alpha = 0.6f)
+                MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.outlineVariant
             }
         ),
         modifier = Modifier
@@ -1076,22 +1100,21 @@ private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
                 SaliganPillBadge(
                     text = if (weightedAvg != null) "$weightedAvg% • $statusBadgeText" else statusBadgeText,
                     containerColor = when {
-                        weightedAvg == null -> MaterialTheme.colorScheme.surfaceContainerHighest
-                        overallPassed -> PastelMintCorrect.copy(alpha = 0.2f)
-                        else -> SoftCoralWeak.copy(alpha = 0.2f)
+                        weightedAvg == null -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        overallPassed -> correctGreenContainerColor()
+                        else -> MaterialTheme.colorScheme.errorContainer
                     },
                     contentColor = when {
                         weightedAvg == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                        overallPassed -> PastelMintCorrect
-                        else -> SoftCoralWeak
+                        overallPassed -> correctGreenOnContainerColor()
+                        else -> MaterialTheme.colorScheme.onErrorContainer
                     }
                 )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             ratingCheck.componentStatuses.forEach { status ->
-                val palette = componentAccentPalette(status.component)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1116,27 +1139,27 @@ private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
                     if (!status.hasData) {
                         SaliganPillBadge(
                             text = "No data",
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else if (status.isBelow50Floor) {
                         SaliganPillBadge(
                             text = "${status.accuracyPercent}% • Below 50%",
-                            containerColor = SoftCoralWeak.copy(alpha = 0.2f),
-                            contentColor = SoftCoralWeak
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
                         )
                     } else {
                         SaliganPillBadge(
                             text = "${status.accuracyPercent}% • ≥50% OK",
                             containerColor = if (status.accuracyPercent >= 75) {
-                                PastelMintCorrect.copy(alpha = 0.2f)
+                                correctGreenContainerColor()
                             } else {
-                                palette.chipContainer
+                                MaterialTheme.colorScheme.primaryContainer
                             },
                             contentColor = if (status.accuracyPercent >= 75) {
-                                PastelMintCorrect
+                                correctGreenOnContainerColor()
                             } else {
-                                palette.chipText
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             }
                         )
                     }
@@ -1146,7 +1169,7 @@ private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
             if (weightedAvg != null && (ratingCheck.anyBelow50Floor || !ratingCheck.meets75GeneralAverage)) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    color = SoftCoralWeak.copy(alpha = 0.14f),
+                    color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -1162,7 +1185,7 @@ private fun BleptRatingCheckCard(ratingCheck: BleptRatingCheck) {
                             }
                         }.trim(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = SoftCoralWeak,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(10.dp)
                     )
                 }
@@ -1176,12 +1199,11 @@ private fun AccuracyProgressRow(
     row: TopicAccuracyRow,
     onClick: (() -> Unit)? = null
 ) {
-    val compPalette = row.component?.let { componentAccentPalette(it) }
     val progress = (row.accuracyPercent / 100f).coerceIn(0f, 1f)
     val progressColor = when {
-        row.accuracyPercent >= 75 -> PastelMintCorrect
-        row.accuracyPercent < 50 -> SoftCoralWeak
-        else -> compPalette?.chipText ?: PastelBluePrimary
+        row.accuracyPercent >= 75 -> correctGreenColor()
+        row.accuracyPercent < 50 -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
     }
 
     Column(
@@ -1237,7 +1259,7 @@ private fun AccuracyProgressRow(
                 .height(6.dp)
                 .clip(MaterialTheme.shapes.small),
             color = progressColor,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
     }
 }
@@ -1250,7 +1272,8 @@ private fun MockExamTrendCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1296,20 +1319,20 @@ private fun MockExamTrendCard(
                         Text(
                             text = "Peak: $high%",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PastelMintCorrect
+                            color = correctGreenColor()
                         )
                     }
                     Text(
                         text = "Target Pass: 75%",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LightSkyHighlight
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
                 // Simple Canvas Line/Bar Chart Trend
                 MockExamCanvasTrend(trendPoints = trendPoints)
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 // Chronological items
                 trendPoints.takeLast(5).reversed().forEach { pt ->
@@ -1318,7 +1341,7 @@ private fun MockExamTrendCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = pt.title,
                                 style = MaterialTheme.typography.bodySmall,
@@ -1330,10 +1353,19 @@ private fun MockExamTrendCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         SaliganPillBadge(
                             text = "${pt.scorePercent}% (${if (pt.passed) "PASSED" else "NEEDS WORK"})",
-                            containerColor = if (pt.passed) PastelMintCorrect.copy(alpha = 0.2f) else SoftCoralWeak.copy(alpha = 0.2f),
-                            contentColor = if (pt.passed) PastelMintCorrect else SoftCoralWeak
+                            containerColor = if (pt.passed) {
+                                correctGreenContainerColor()
+                            } else {
+                                MaterialTheme.colorScheme.errorContainer
+                            },
+                            contentColor = if (pt.passed) {
+                                correctGreenOnContainerColor()
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            }
                         )
                     }
                 }
@@ -1345,6 +1377,12 @@ private fun MockExamTrendCard(
 @Composable
 private fun MockExamCanvasTrend(trendPoints: List<MockExamTrendPoint>) {
     val scores = trendPoints.map { it.scorePercent }
+    val targetLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val trendLineColor = MaterialTheme.colorScheme.primary
+    val passPointColor = correctGreenColor()
+    val failPointColor = MaterialTheme.colorScheme.error
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1355,21 +1393,35 @@ private fun MockExamCanvasTrend(trendPoints: List<MockExamTrendPoint>) {
             val width = size.width
             val height = size.height
 
+            // Subtle top/bottom bounds
+            drawLine(
+                color = gridColor,
+                start = Offset(0f, 0f),
+                end = Offset(width, 0f),
+                strokeWidth = 1.dp.toPx()
+            )
+            drawLine(
+                color = gridColor,
+                start = Offset(0f, height),
+                end = Offset(width, height),
+                strokeWidth = 1.dp.toPx()
+            )
+
             // 75% target baseline
             val passY = height * (1f - 0.75f)
             drawLine(
-                color = Color(0x66B8D4FF),
+                color = targetLineColor,
                 start = Offset(0f, passY),
                 end = Offset(width, passY),
-                strokeWidth = 2f
+                strokeWidth = 1.5.dp.toPx()
             )
 
             if (scores.size == 1) {
                 val score = scores.first()
                 val cy = height * (1f - (score / 100f).coerceIn(0f, 1f))
                 drawCircle(
-                    color = PastelBluePrimary,
-                    radius = 8f,
+                    color = if (score >= 75) passPointColor else failPointColor,
+                    radius = 5.dp.toPx(),
                     center = Offset(width / 2f, cy)
                 )
             } else {
@@ -1388,17 +1440,17 @@ private fun MockExamCanvasTrend(trendPoints: List<MockExamTrendPoint>) {
 
                 drawPath(
                     path = path,
-                    color = PastelBluePrimary,
-                    style = Stroke(width = 4f, cap = StrokeCap.Round)
+                    color = trendLineColor,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
 
                 scores.forEachIndexed { i, score ->
                     val cx = i * stepX
                     val cy = height * (1f - (score / 100f).coerceIn(0f, 1f))
-                    val pointColor = if (score >= 75) PastelMintCorrect else SoftCoralWeak
+                    val pointColor = if (score >= 75) passPointColor else failPointColor
                     drawCircle(
                         color = pointColor,
-                        radius = 6f,
+                        radius = 4.dp.toPx(),
                         center = Offset(cx, cy)
                     )
                 }
@@ -1452,7 +1504,7 @@ private fun ItemDetailSheet(
                     )
                     SaliganPillBadge(
                         text = item.question.difficulty.name,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                     if (item.question.cognitiveLevel != CognitiveLevel.UNTAGGED) {
@@ -1465,8 +1517,8 @@ private fun ItemDetailSheet(
                     if (item.question.competencyCode.isNotBlank()) {
                         SaliganPillBadge(
                             text = item.question.competencyCode,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = LightSkyHighlight
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -1482,7 +1534,8 @@ private fun ItemDetailSheet(
             // Stats row
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1515,7 +1568,7 @@ private fun ItemDetailSheet(
                         Text(
                             text = "${item.accuracyPercent}%",
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (item.accuracyPercent >= 75) PastelMintCorrect else SoftCoralWeak,
+                            color = if (item.accuracyPercent >= 75) correctGreenColor() else MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1530,7 +1583,7 @@ private fun ItemDetailSheet(
                         Text(
                             text = "$keyPicks/${item.timesSeen}",
                             style = MaterialTheme.typography.titleMedium,
-                            color = PastelMintCorrect,
+                            color = correctGreenColor(),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1553,13 +1606,13 @@ private fun ItemDetailSheet(
                             Icon(
                                 imageVector = Icons.Filled.Warning,
                                 contentDescription = null,
-                                tint = SoftCoralWeak,
+                                tint = warningAmberColor(),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "${flag.label}: ${flag.shortDescription}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = SoftCoralWeak
+                                color = warningAmberColor()
                             )
                         }
                     }
@@ -1576,7 +1629,7 @@ private fun ItemDetailSheet(
                 Text(
                     text = item.question.stem,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = SoftWhiteText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -1600,11 +1653,11 @@ private fun ItemDetailSheet(
                     Card(
                         shape = MaterialTheme.shapes.small,
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isKey) PastelMintCorrect.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainer
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                         ),
                         border = BorderStroke(
-                            1.dp,
-                            if (isKey) PastelMintCorrect.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                            width = if (isKey) 1.5.dp else 1.dp,
+                            color = if (isKey) correctGreenColor() else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1625,33 +1678,33 @@ private fun ItemDetailSheet(
                                     Text(
                                         text = "${letters.getOrElse(idx) { "$idx" }}.",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = if (isKey) PastelMintCorrect else MaterialTheme.colorScheme.onSurface,
+                                        color = if (isKey) correctGreenColor() else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = choiceText,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (isKey) SoftWhiteText else MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
                                 if (isKey) {
                                     SaliganPillBadge(
                                         text = "Correct Key",
-                                        containerColor = PastelMintCorrect.copy(alpha = 0.2f),
-                                        contentColor = PastelMintCorrect
+                                        containerColor = correctGreenContainerColor(),
+                                        contentColor = correctGreenOnContainerColor()
                                     )
                                 } else if (isStrongDistractor) {
                                     SaliganPillBadge(
                                         text = "Strong Distractor",
-                                        containerColor = SoftCoralWeak.copy(alpha = 0.2f),
-                                        contentColor = SoftCoralWeak
+                                        containerColor = warningAmberContainerColor(),
+                                        contentColor = warningAmberOnContainerColor()
                                     )
                                 } else if (isUnusedDistractor) {
                                     SaliganPillBadge(
                                         text = "Unused",
-                                        containerColor = MutedBlueGray.copy(alpha = 0.2f),
-                                        contentColor = MutedBlueGray
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -1667,8 +1720,12 @@ private fun ItemDetailSheet(
                                         .weight(1f)
                                         .height(6.dp)
                                         .clip(MaterialTheme.shapes.small),
-                                    color = if (isKey) PastelMintCorrect else if (isStrongDistractor) SoftCoralWeak else PastelBluePrimary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                    color = when {
+                                        isKey -> correctGreenColor()
+                                        isStrongDistractor -> warningAmberColor()
+                                        else -> MaterialTheme.colorScheme.primary
+                                    },
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
@@ -1685,7 +1742,8 @@ private fun ItemDetailSheet(
             // Rationale
             Card(
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -1745,10 +1803,8 @@ private fun ItemDetailSheet(
 
                 Button(
                     onClick = onDrillTopic,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PastelBluePrimary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
+                    colors = saliganTranslucentDrillButtonColors(),
+                    border = saliganTranslucentDrillButtonBorder(enabled = true),
                     modifier = Modifier
                         .weight(1.2f)
                         .height(48.dp)

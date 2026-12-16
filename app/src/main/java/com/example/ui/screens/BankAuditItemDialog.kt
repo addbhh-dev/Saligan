@@ -40,6 +40,12 @@ import com.example.domain.model.Question
 import com.example.domain.model.ReviewStatus
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.componentAccentPalette
+import com.example.ui.components.correctGreenColor
+import com.example.ui.components.correctGreenContainerColor
+import com.example.ui.components.correctGreenOnContainerColor
+import com.example.ui.components.warningAmberColor
+import com.example.ui.components.warningAmberContainerColor
+import com.example.ui.components.warningAmberOnContainerColor
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,34 +78,30 @@ fun BankAuditItemDetailDialog(
                     SaliganPillBadge(
                         text = item.component.shortTitle,
                         containerColor = palette.chipContainer,
-                        contentColor = palette.chipText,
-                        borderColor = palette.border.copy(alpha = 0.45f)
+                        contentColor = palette.chipText
                     )
                     SaliganPillBadge(
                         text = item.cognitiveLevel.label,
                         containerColor = if (item.cognitiveLevel == CognitiveLevel.UNTAGGED) {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         } else {
-                            MaterialTheme.colorScheme.secondaryContainer
+                            MaterialTheme.colorScheme.primaryContainer
                         },
                         contentColor = if (item.cognitiveLevel == CognitiveLevel.UNTAGGED) {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         }
                     )
+                    val (reviewBg, reviewFg) = when (item.reviewStatus) {
+                        ReviewStatus.APPROVED -> correctGreenContainerColor() to correctGreenOnContainerColor()
+                        ReviewStatus.PENDING -> warningAmberContainerColor() to warningAmberOnContainerColor()
+                        ReviewStatus.REJECTED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                    }
                     SaliganPillBadge(
                         text = item.reviewStatus.label,
-                        containerColor = if (item.reviewStatus == ReviewStatus.APPROVED) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.errorContainer
-                        },
-                        contentColor = if (item.reviewStatus == ReviewStatus.APPROVED) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onErrorContainer
-                        }
+                        containerColor = reviewBg,
+                        contentColor = reviewFg
                     )
                 }
             }
@@ -137,13 +139,13 @@ fun BankAuditItemDetailDialog(
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = if (isCorrect) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                correctGreenContainerColor()
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerLow
                             },
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (isCorrect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                color = if (isCorrect) correctGreenColor() else MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -155,19 +157,19 @@ fun BankAuditItemDetailDialog(
                                 Text(
                                     text = "$letter.",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (isCorrect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isCorrect) correctGreenOnContainerColor() else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = choice,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = if (isCorrect) correctGreenOnContainerColor() else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (isCorrect) {
                                     Icon(
                                         imageVector = Icons.Filled.CheckCircle,
                                         contentDescription = "Correct choice",
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = correctGreenOnContainerColor(),
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -192,8 +194,8 @@ fun BankAuditItemDetailDialog(
                 if (item.warnings.isNotEmpty()) {
                     Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        color = warningAmberContainerColor(),
+                        border = BorderStroke(1.dp, warningAmberColor().copy(alpha = 0.6f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -207,20 +209,20 @@ fun BankAuditItemDetailDialog(
                                 Icon(
                                     imageVector = Icons.Filled.Warning,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = warningAmberOnContainerColor(),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "Flagged checks (${item.warnings.size})",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = warningAmberOnContainerColor()
                                 )
                             }
                             item.warnings.forEach { w ->
                                 Text(
                                     text = "• ${w.reason}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = warningAmberOnContainerColor()
                                 )
                             }
                         }

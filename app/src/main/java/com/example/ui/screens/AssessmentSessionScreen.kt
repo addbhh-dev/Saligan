@@ -1,7 +1,13 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +41,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.OutlinedFlag
 import androidx.compose.material.icons.filled.Pause
@@ -41,10 +49,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,6 +69,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,7 +81,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.content.SaliganContentCatalog
+import com.example.domain.assessment.ChoiceRationalizer
 import com.example.domain.importer.CustomContentCodec
 import com.example.domain.model.AssessmentMode
 import com.example.domain.model.Question
@@ -82,7 +95,6 @@ import com.example.ui.components.domainAccentPalette
 import com.example.ui.components.formatDurationTimer
 import com.example.ui.components.saliganBaseBackground
 import com.example.ui.theme.JetBrainsMonoFamily
-import com.example.ui.theme.LocalIsSaliganDark
 import com.example.ui.viewmodel.ActiveSessionUiState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -90,6 +102,8 @@ import com.example.ui.viewmodel.ActiveSessionUiState
 fun AssessmentSessionScreen(
     state: ActiveSessionUiState,
     onSelectAnswer: (questionId: String, choiceIndex: Int) -> Unit,
+    onLockAnswer: (questionId: String) -> Unit = {},
+    onViewRationale: (questionId: String) -> Unit = onLockAnswer,
     onGoToQuestion: (Int) -> Unit,
     onNextQuestion: () -> Unit,
     onPreviousQuestion: () -> Unit,
@@ -195,64 +209,78 @@ fun AssessmentSessionScreen(
         },
         bottomBar = {
             Surface(
-                tonalElevation = 3.dp,
-                shadowElevation = 4.dp,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.94f)
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.96f)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onPreviousQuestion,
-                        enabled = state.currentIndex > 0,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Row(
                         modifier = Modifier
-                            .height(48.dp)
-                            .testTag("session_prev_button")
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Prev")
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    val isLast = state.currentIndex >= state.questions.lastIndex
-                    if (isLast) {
-                        Button(
-                            onClick = {
-                                if (isDrill) onSubmit() else showSubmitDialog = true
-                            },
+                        OutlinedButton(
+                            onClick = onPreviousQuestion,
+                            enabled = state.currentIndex > 0,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                             modifier = Modifier
                                 .height(48.dp)
-                                .testTag("session_finish_button")
+                                .testTag("session_prev_button")
                         ) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isDrill) "Finish Drill" else "Submit Exam")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Prev")
                         }
-                    } else {
-                        if (!isDrill) {
+
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        val isLast = state.currentIndex >= state.questions.lastIndex
+                        if (isDrill) {
+                            if (!isLast) {
+                                TextButton(
+                                    onClick = onSubmit,
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("session_end_drill_button")
+                                ) {
+                                    Text("Finish Drill")
+                                }
+                            }
+                        } else if (isLast) {
+                            Button(
+                                onClick = { showSubmitDialog = true },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("session_finish_button")
+                            ) {
+                                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Submit Exam")
+                            }
+                        } else {
                             TextButton(
                                 onClick = { showSubmitDialog = true },
                                 modifier = Modifier.height(48.dp)
                             ) {
                                 Text("Submit")
                             }
-                        }
-                        Button(
-                            onClick = onNextQuestion,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("session_next_button")
-                        ) {
-                            Text("Next")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Button(
+                                onClick = onNextQuestion,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("session_next_button")
+                            ) {
+                                Text("Next")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
@@ -272,16 +300,9 @@ fun AssessmentSessionScreen(
             return@Scaffold
         }
 
-        val selectedChoice = state.selectedAnswers[question.id]
-        val isRevealed = isDrill && question.id in state.revealedQuestionIds
-        val isFlagged = question.id in state.flaggedQuestionIds
-        val isBookmarked = question.id in state.bookmarkedQuestionIds
-        val domain = SaliganContentCatalog.findDomain(question.domainId)
-        val palette = domainAccentPalette(question.domainId)
         val green = correctGreenColor()
         val greenContainer = correctGreenContainerColor()
         val greenOnContainer = correctGreenOnContainerColor()
-        val isDark = LocalIsSaliganDark.current
 
         Box(
             modifier = Modifier
@@ -289,211 +310,521 @@ fun AssessmentSessionScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
+            AnimatedContent(
+                targetState = state.currentIndex to question.id,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(durationMillis = 120, delayMillis = 85)) togetherWith
+                        fadeOut(animationSpec = tween(durationMillis = 85)))
+                        .using(SizeTransform(clip = false))
+                },
+                label = "assessment_question_transition",
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+            ) { (targetIndex, targetQuestionId) ->
+                val activeQuestion = state.questions.getOrNull(targetIndex)
+                    ?.takeIf { it.id == targetQuestionId }
+                    ?: state.questions.firstOrNull { it.id == targetQuestionId }
+                    ?: return@AnimatedContent
+
+                key(targetIndex, activeQuestion.id) {
+                    val selectedChoice = state.selectedAnswers[activeQuestion.id]
+                    val isLocked = activeQuestion.id in state.lockedQuestionIds ||
+                        (isDrill && activeQuestion.id in state.revealedQuestionIds)
+                    val isEvaluated = isDrill && isLocked
+                    val isRationaleVisible = isDrill && activeQuestion.id in state.revealedQuestionIds
+                    val isFlagged = activeQuestion.id in state.flaggedQuestionIds
+                    val isBookmarked = activeQuestion.id in state.bookmarkedQuestionIds
+                    val domain = SaliganContentCatalog.findDomain(activeQuestion.domainId)
+                    val palette = domainAccentPalette(activeQuestion.domainId)
+                    val isCurrentItem = activeQuestion.id == question.id && targetIndex == state.currentIndex
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        if (domain != null) {
-                            SaliganPillBadge(
-                                text = "${domain.code} • ${domain.shortTitle}",
-                                containerColor = palette.chipContainer,
-                                contentColor = palette.chipText,
-                                borderColor = palette.border
-                            )
-                        }
-                        SaliganPillBadge(
-                            text = question.difficulty.label,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row {
-                        if (!isDrill) {
-                            IconButton(
-                                onClick = { onToggleFlag(question.id) },
-                                modifier = Modifier.testTag("session_flag_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (isFlagged) Icons.Filled.Flag else Icons.Filled.OutlinedFlag,
-                                    contentDescription = "Flag question for review",
-                                    tint = if (isFlagged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { onToggleBookmark(question) },
-                            modifier = Modifier.testTag("session_bookmark_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                contentDescription = "Bookmark question",
-                                tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = question.stem,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(18.dp)
-                    )
-                }
-
-                val displayOrder = remember(question.id, state.shuffledChoiceIndicesByQuestionId) {
-                    state.displayOrderFor(question)
-                }
-                val letters = listOf("A", "B", "C", "D")
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    displayOrder.forEachIndexed { displayIndex, originalIndex ->
-                        val choiceText = question.choices.getOrElse(originalIndex) { "" }
-                        val isSelected = selectedChoice == originalIndex
-                        val isCorrectChoice = originalIndex == question.correctIndex
-
-                        val containerColor = when {
-                            isRevealed && isCorrectChoice -> greenContainer
-                            isRevealed && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.errorContainer
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                        }
-                        val borderColor = when {
-                            isRevealed && isCorrectChoice -> green
-                            isRevealed && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.error
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                        val badgeColor = when {
-                            isRevealed && isCorrectChoice -> green
-                            isRevealed && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.error
-                            isSelected -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                        }
-                        val badgeTextColor = when {
-                            isRevealed && isCorrectChoice -> if (isDark) Color(0xFF06291C) else Color.White
-                            isRevealed && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.onError
-                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                        val choiceTextColor = when {
-                            isRevealed && isCorrectChoice -> greenOnContainer
-                            isRevealed && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.onErrorContainer
-                            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = containerColor,
-                            border = BorderStroke(if (isSelected || (isRevealed && isCorrectChoice)) 1.5.dp else 1.dp, borderColor),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(enabled = !isRevealed && !state.isPaused) {
-                                    onSelectAnswer(question.id, displayIndex)
-                                }
-                                .testTag("session_choice_${displayIndex}")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = badgeColor,
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = letters.getOrElse(displayIndex) { "${displayIndex + 1}" },
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
-                                            color = badgeTextColor
+                                if (domain != null) {
+                                    SaliganPillBadge(
+                                        text = "${domain.code} • ${domain.shortTitle}",
+                                        containerColor = palette.chipContainer,
+                                        contentColor = palette.chipText,
+                                        borderColor = palette.border
+                                    )
+                                }
+                            }
+                            Row {
+                                if (!isDrill) {
+                                    IconButton(
+                                        onClick = { onToggleFlag(activeQuestion.id) },
+                                        enabled = isCurrentItem,
+                                        modifier = Modifier.testTag("session_flag_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isFlagged) Icons.Filled.Flag else Icons.Filled.OutlinedFlag,
+                                            contentDescription = "Flag question for review",
+                                            tint = if (isFlagged) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
-                                Text(
-                                    text = choiceText,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = choiceTextColor,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                IconButton(
+                                    onClick = { onToggleBookmark(activeQuestion) },
+                                    enabled = isCurrentItem,
+                                    modifier = Modifier.testTag("session_bookmark_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                        contentDescription = "Bookmark question",
+                                        tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
-                    }
-                }
 
-                AnimatedVisibility(visible = isRevealed) {
-                    val answeredCorrectly = selectedChoice == question.correctIndex
-                    val displayedCorrectIndex = displayOrder.indexOf(question.correctIndex)
-                        .let { if (it >= 0) it else question.correctIndex }
-                    val displayedRationale = remember(question.id, displayOrder) {
-                        formatRationaleForDisplayOrder(
-                            rawRationale = question.rationale,
-                            displayOrder = displayOrder,
-                            originalCorrectIndex = question.correctIndex
-                        )
-                    }
-                    Card(
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (answeredCorrectly) greenContainer else MaterialTheme.colorScheme.errorContainer
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (answeredCorrectly) green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("session_rationale_card")
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = if (answeredCorrectly) "Correct! Board Rationale" else "Review Point • Correct Answer: ${letters.getOrElse(displayedCorrectIndex) { "" }}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (answeredCorrectly) greenOnContainer else MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = displayedRationale,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (answeredCorrectly) greenOnContainer else MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = "Reference: ${question.referenceHint}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = (if (answeredCorrectly) greenOnContainer else MaterialTheme.colorScheme.onErrorContainer).copy(alpha = 0.85f)
+                                text = activeQuestion.stem,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 25.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(18.dp)
                             )
                         }
+
+                        val displayOrder = remember(activeQuestion.id, state.shuffledChoiceIndicesByQuestionId) {
+                            state.displayOrderFor(activeQuestion)
+                        }
+                        val letters = listOf("A", "B", "C", "D")
+
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            displayOrder.forEachIndexed { displayIndex, originalIndex ->
+                                val choiceText = activeQuestion.choices.getOrElse(originalIndex) { "" }
+                                val isSelected = selectedChoice == originalIndex
+                                val isCorrectChoice = originalIndex == activeQuestion.correctIndex
+
+                                val containerColor = when {
+                                    isEvaluated && isCorrectChoice -> greenContainer.copy(alpha = 0.58f)
+                                    isEvaluated && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.48f)
+                                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerLowest
+                                }
+                                val borderColor = when {
+                                    isEvaluated && isCorrectChoice -> green.copy(alpha = 0.45f)
+                                    isEvaluated && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
+                                    isSelected -> MaterialTheme.colorScheme.secondary
+                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                }
+                                val badgeColor = when {
+                                    isEvaluated && isCorrectChoice -> green.copy(alpha = 0.85f)
+                                    isEvaluated && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                                    isSelected -> MaterialTheme.colorScheme.secondary
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                }
+                                val badgeTextColor = when {
+                                    isEvaluated && isCorrectChoice -> MaterialTheme.colorScheme.onPrimary
+                                    isEvaluated && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.onError
+                                    isSelected -> MaterialTheme.colorScheme.onSecondary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                val choiceTextColor = when {
+                                    isEvaluated && isCorrectChoice -> greenOnContainer
+                                    isEvaluated && isSelected && !isCorrectChoice -> MaterialTheme.colorScheme.onErrorContainer
+                                    isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = containerColor,
+                                    border = BorderStroke(
+                                        if (isSelected || (isEvaluated && isCorrectChoice)) 1.25.dp else 1.dp,
+                                        borderColor
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable(enabled = isCurrentItem && !isLocked && !state.isPaused) {
+                                            onSelectAnswer(activeQuestion.id, displayIndex)
+                                        }
+                                        .testTag("session_choice_${displayIndex}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = badgeColor,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = letters.getOrElse(displayIndex) { "${displayIndex + 1}" },
+                                                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFamily),
+                                                    color = badgeTextColor
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = choiceText,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = choiceTextColor,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (isEvaluated && isCorrectChoice) {
+                                            Icon(
+                                                imageVector = Icons.Filled.CheckCircle,
+                                                contentDescription = "Correct choice",
+                                                tint = green.copy(alpha = 0.88f),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        } else if (isEvaluated && isSelected && !isCorrectChoice) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = "Incorrect choice",
+                                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        val displayedCorrectIndex = displayOrder.indexOf(activeQuestion.correctIndex)
+                            .let { if (it >= 0) it else activeQuestion.correctIndex }
+                        val displayedSelectedIndex = selectedChoice?.let { sel ->
+                            displayOrder.indexOf(sel).takeIf { it >= 0 } ?: sel
+                        }
+                        val answeredCorrectly = selectedChoice == activeQuestion.correctIndex
+                        val hasSelected = selectedChoice != null
+
+                        if (isDrill) {
+                            AnimatedVisibility(visible = isEvaluated) {
+                                val isLast = targetIndex >= state.questions.lastIndex
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    val feedbackContainer = when {
+                                        !hasSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                        answeredCorrectly -> greenContainer.copy(alpha = 0.5f)
+                                        else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.42f)
+                                    }
+                                    val feedbackBorder = when {
+                                        !hasSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                        answeredCorrectly -> green.copy(alpha = 0.34f)
+                                        else -> MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
+                                    }
+                                    val feedbackTitleColor = when {
+                                        !hasSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                        answeredCorrectly -> greenOnContainer
+                                        else -> MaterialTheme.colorScheme.onErrorContainer
+                                    }
+                                    val feedbackIconTint = when {
+                                        !hasSelected -> MaterialTheme.colorScheme.primary
+                                        answeredCorrectly -> green
+                                        else -> MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = feedbackContainer,
+                                        border = BorderStroke(1.dp, feedbackBorder),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("session_answer_feedback")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (answeredCorrectly || !hasSelected) Icons.Filled.CheckCircle else Icons.Filled.Close,
+                                                contentDescription = null,
+                                                tint = feedbackIconTint,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = when {
+                                                        !hasSelected -> "Answer Key Shown"
+                                                        answeredCorrectly -> "Correct!"
+                                                        else -> "Wrong Answer"
+                                                    },
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = feedbackTitleColor
+                                                )
+                                                Text(
+                                                    text = when {
+                                                        !hasSelected -> "Correct option is ${letters.getOrElse(displayedCorrectIndex) { "" }}."
+                                                        answeredCorrectly -> "${letters.getOrElse(displayedCorrectIndex) { "" }} is the right answer."
+                                                        else -> {
+                                                            val pickedLabel = displayedSelectedIndex?.let { letters.getOrElse(it) { "" } }.orEmpty()
+                                                            val correctLabel = letters.getOrElse(displayedCorrectIndex) { "" }
+                                                            "You picked $pickedLabel • Correct answer is $correctLabel"
+                                                        }
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = feedbackTitleColor.copy(alpha = 0.88f)
+                                                )
+                                            }
+                                            if (answeredCorrectly && state.drillStreak >= 2) {
+                                                SaliganPillBadge(
+                                                    text = "${state.drillStreak} streak",
+                                                    icon = Icons.Filled.LocalFireDepartment,
+                                                    containerColor = green.copy(alpha = 0.14f),
+                                                    contentColor = greenOnContainer,
+                                                    monospace = true
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        FilledTonalButton(
+                                            onClick = { onViewRationale(activeQuestion.id) },
+                                            enabled = isCurrentItem && !state.isPaused,
+                                            shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("session_view_rationale_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Lightbulb,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = if (isRationaleVisible) "Hide Rationale" else "View Rationale",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                if (isLast) onSubmit() else onNextQuestion()
+                                            },
+                                            enabled = isCurrentItem && !state.isPaused,
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag(if (isLast) "session_finish_button" else "session_next_question_button")
+                                        ) {
+                                            Text(
+                                                text = if (isLast) "Finish Drill" else "Next Question",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Icon(
+                                                imageVector = if (isLast) Icons.Filled.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        AnimatedVisibility(visible = isRationaleVisible) {
+                            val perChoiceItems = remember(activeQuestion.id, displayOrder) {
+                                ChoiceRationalizer.buildOrderedRationales(activeQuestion, displayOrder)
+                            }
+                            val cleanReference = remember(activeQuestion.referenceHint) {
+                                CustomContentCodec.stripReviewReason(activeQuestion.referenceHint)
+                                    .ifBlank { activeQuestion.referenceHint }
+                            }
+
+                            Card(
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                                ),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("session_rationale_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val headerBadgeBg = when {
+                                            !hasSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                            answeredCorrectly -> greenContainer.copy(alpha = 0.7f)
+                                            else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                                        }
+                                        val headerBadgeFg = when {
+                                            !hasSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            answeredCorrectly -> greenOnContainer
+                                            else -> MaterialTheme.colorScheme.onErrorContainer
+                                        }
+                                        SaliganPillBadge(
+                                            text = when {
+                                                !hasSelected -> "Per-Choice Analysis • Key: ${letters.getOrElse(displayedCorrectIndex) { "" }}"
+                                                answeredCorrectly -> "Correct • Per-Choice Analysis"
+                                                else -> "Review • Key: ${letters.getOrElse(displayedCorrectIndex) { "" }}"
+                                            },
+                                            containerColor = headerBadgeBg,
+                                            contentColor = headerBadgeFg
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        SaliganPillBadge(
+                                            text = activeQuestion.difficulty.label,
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.testTag("session_difficulty_badge")
+                                        )
+                                    }
+
+                                    perChoiceItems.forEach { item ->
+                                        val isUserPick = selectedChoice == item.originalIndex
+                                        val rowContainer = when {
+                                            item.isCorrect -> greenContainer.copy(alpha = 0.42f)
+                                            isUserPick -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.36f)
+                                            else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.68f)
+                                        }
+                                        val rowBorder = when {
+                                            item.isCorrect -> green.copy(alpha = 0.32f)
+                                            isUserPick -> MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
+                                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+                                        }
+                                        val letterBg = when {
+                                            item.isCorrect -> green.copy(alpha = 0.85f)
+                                            isUserPick -> MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        }
+                                        val letterFg = when {
+                                            item.isCorrect -> MaterialTheme.colorScheme.onPrimary
+                                            isUserPick -> MaterialTheme.colorScheme.onError
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = rowContainer,
+                                            border = BorderStroke(1.dp, rowBorder),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("session_choice_rationale_${item.displayIndex}")
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Surface(
+                                                        shape = CircleShape,
+                                                        color = letterBg,
+                                                        modifier = Modifier.size(24.dp)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Text(
+                                                                text = letters.getOrElse(item.displayIndex) { "${item.displayIndex + 1}" },
+                                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                                    fontFamily = JetBrainsMonoFamily,
+                                                                    fontWeight = FontWeight.Bold
+                                                                ),
+                                                                color = letterFg
+                                                            )
+                                                        }
+                                                    }
+                                                    Text(
+                                                        text = item.choiceText,
+                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    if (item.isCorrect) {
+                                                        Text(
+                                                            text = "Correct",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = green
+                                                        )
+                                                    } else if (isUserPick) {
+                                                        Text(
+                                                            text = "Your pick",
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = item.explanation,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (cleanReference.isNotBlank()) {
+                                        Text(
+                                            text = "Reference: $cleanReference",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
             if (state.isPaused) {
@@ -560,21 +891,24 @@ fun AssessmentSessionScreen(
                         val isCurrent = idx == state.currentIndex
 
                         val bg = when {
-                            isCurrent -> MaterialTheme.colorScheme.primary
-                            flagged -> MaterialTheme.colorScheme.primaryContainer
-                            answered -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            isCurrent -> MaterialTheme.colorScheme.secondary
+                            flagged -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            answered -> MaterialTheme.colorScheme.surfaceContainer
+                            else -> MaterialTheme.colorScheme.surfaceContainerLowest
                         }
                         val fg = when {
-                            isCurrent -> MaterialTheme.colorScheme.onPrimary
-                            flagged || answered -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurface
+                            isCurrent -> MaterialTheme.colorScheme.onSecondary
+                            flagged || answered -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = bg,
-                            border = if (isCurrent) BorderStroke(2.dp, MaterialTheme.colorScheme.secondary) else null,
+                            border = BorderStroke(
+                                if (isCurrent) 2.dp else 1.dp,
+                                if (isCurrent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+                            ),
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(10.dp))
@@ -653,30 +987,4 @@ fun AssessmentSessionScreen(
             }
         )
     }
-}
-
-private val bracketStartRegex = Regex("^\\s*\\[([A-Za-z])(?:\\s*-\\s*[^\\]]+)?]")
-
-private fun formatRationaleForDisplayOrder(
-    rawRationale: String,
-    displayOrder: List<Int>,
-    originalCorrectIndex: Int
-): String {
-    val lines = rawRationale.trim().lines()
-    val hasBracketedLines = lines.any { bracketStartRegex.containsMatchIn(it) }
-    if (!hasBracketedLines || displayOrder.isEmpty()) {
-        return rawRationale
-    }
-    val choiceCount = displayOrder.size.coerceAtLeast(originalCorrectIndex + 1)
-    val perOriginalChoice = CustomContentCodec.parsePerChoiceRationales(
-        rawRationale = rawRationale,
-        correctIndex = originalCorrectIndex,
-        choiceCount = choiceCount
-    )
-    if (perOriginalChoice.all { it.isBlank() }) return rawRationale
-
-    val reordered = displayOrder.map { origIdx -> perOriginalChoice.getOrElse(origIdx) { "" } }
-    val newCorrectIdx = displayOrder.indexOf(originalCorrectIndex).let { if (it >= 0) it else 0 }
-    val formatted = CustomContentCodec.formatPerChoiceRationales(reordered, newCorrectIdx)
-    return formatted.ifBlank { rawRationale }
 }

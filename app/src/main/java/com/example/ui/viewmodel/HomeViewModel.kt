@@ -4,20 +4,35 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.content.SaliganContentCatalog
+import com.example.data.local.FlashcardLifetimeStats
+import com.example.data.local.FlashcardStatsStore
+import com.example.data.local.LinkOpenTarget
+import com.example.data.local.LinkedAppEntity
+import com.example.data.local.SourceFolderStore
+import com.example.data.local.VideoLibraryStore
 import com.example.data.repository.ExamAttemptSummary
 import com.example.data.repository.SaliganRepository
 import com.example.data.repository.WeakAreaItem
 import com.example.domain.ExamCountdown
+import com.example.domain.importer.SourceStudyGenerator
+import com.example.domain.importer.SourceTextExtractor
 import com.example.domain.model.BleptComponent
 import com.example.domain.model.SyllabusDomain
+import com.example.media.VideoPlaybackManager
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class ComponentProgress(
     val component: BleptComponent,
-    val progressPercent: Int
+    val progressPercent: Int,
+    val topicsReviewed: Int = 0,
+    val totalTopics: Int = 0,
+    val questionsMastered: Int = 0,
+    val totalQuestions: Int = 0,
+    val gwaContribution: Double = 0.0
 )
 
 data class ContinueActivity(
@@ -33,7 +48,11 @@ data class HomeUiState(
     val daysUntilExam: Int = ExamCountdown.daysUntilExam(),
     val continueActivity: ContinueActivity? = null,
     val componentProgress: List<ComponentProgress> = emptyList(),
-    val weakAreas: List<WeakAreaItem> = emptyList()
+    val weakAreas: List<WeakAreaItem> = emptyList(),
+    val coverageStats: CoverageStatsUiState = CoverageStatsUiState(),
+    val gurongPinoyLink: LinkedAppEntity? = null,
+    val gurongPinoyHasOfflineCopy: Boolean = false,
+    val flashcardStats: FlashcardLifetimeStats = FlashcardLifetimeStats()
 )
 
 data class DomainReadiness(
@@ -58,66 +77,16 @@ data class CoverageStatsUiState(
     val recentAttempts: List<ExamAttemptSummary> = emptyList()
 )
 
-class HomeViewModel(private val repository: SaliganRepository) : ViewModel() {
+class HomeViewModel(
+    private val repository: SaliganRepository,
+    private val flashcardStatsStore: FlashcardStatsStore = FlashcardStatsStore()
+) : ViewModel() {
 
-    val homeUiState: StateFlow<HomeUiState> = combine(
-        repository.observeTopicProgressMap(),
-        repository.observeQuestionStatsMap(),
-        repository.observeSettings(),
-        repository.observeCustomContentRevision()
-    ) { topicProgress, questionStats, settings, _ ->
-        val components = listOf(
-            BleptComponent.GENERAL_EDUCATION,
-            BleptComponent.PROFESSIONAL_EDUCATION,
-            BleptComponent.SOCIAL_STUDIES
-        ).map { comp ->
-            ComponentProgress(
-                component = comp,
-                progressPercent = repository.computeComponentProgress(comp, topicProgress, questionStats)
-            )
+    init {
+        viewModelScope.launch {
+            repository.ensureGurongPinoyLinkedApp()
         }
-
-        val weakAreas = repository.computeWeakAreas(topicProgress, questionStats, limit = 3)
-
-        val defaultTopic = SaliganContentCatalog.domains.firstOrNull()?.topics?.firstOrNull()
-        val continueItem = when (settings.lastActivityType) {
-            "PRACTICE" -> ContinueActivity(
-                isPractice = true,
-                targetId = settings.lastActivityId,
-                attemptId = settings.lastAttemptId,
-                title = settings.lastActivityTitle.ifBlank { "Last Practice Session" },
-                subtitle = settings.lastActivitySubtitle.ifBlank { "Review your recent assessment" }
-            )
-            "LESSON" -> ContinueActivity(
-                isPractice = false,
-                targetId = settings.lastActivityId,
-                attemptId = 0L,
-                title = settings.lastActivityTitle.ifBlank { defaultTopic?.title ?: "Start Lesson" },
-                subtitle = settings.lastActivitySubtitle.ifBlank { "Study Notes" }
-            )
-            else -> defaultTopic?.let { t ->
-                ContinueActivity(
-                    isPractice = false,
-                    targetId = t.id,
-                    attemptId = 0L,
-                    title = "${t.code} ${t.title}",
-                    subtitle = "Recommended starting lesson"
-                )
-            }
-        }
-
-        HomeUiState(
-            greeting = ExamCountdown.timeOfDayGreeting(),
-            daysUntilExam = ExamCountdown.daysUntilExam(),
-            continueActivity = continueItem,
-            componentProgress = components,
-            weakAreas = weakAreas
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HomeUiState()
-    )
+    }
 
     val coverageStatsUiState: StateFlow<CoverageStatsUiState> = combine(
         repository.observeTopicProgressMap(),
@@ -162,7 +131,16 @@ class HomeViewModel(private val repository: SaliganRepository) : ViewModel() {
             BleptComponent.PROFESSIONAL_EDUCATION,
             BleptComponent.SOCIAL_STUDIES
         ).map { comp ->
-            ComponentProgress(comp, repository.computeComponentProgress(comp, topicProgress, questionStats))
+            val analytics = repository.computeComponentAnalytics(comp, topicProgress, questionStats)
+            ComponentProgress(
+                component = comp,
+                progressPercent = analytics.progressPercent,
+                topicsReviewed = analytics.topicsReviewed,
+                totalTopics = analytics.totalTopics,
+                questionsMastered = analytics.questionsMastered,
+                totalQuestions = analytics.totalQuestions,
+                gwaContribution = analytics.gwaContribution
+            )
         }
 
         val weightedReadiness = compProgress.sumOf {
@@ -197,26 +175,154 @@ class HomeViewModel(private val repository: SaliganRepository) : ViewModel() {
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = CoverageStatsUiState(
             totalTopicsCount = repository.allTopics.size,
-            totalQuestionsCount = repository.allQuestions.size
+            totalQuestionsCount = repository.allQuestions.size,
+            componentProgress = listOf(
+                BleptComponent.GENERAL_EDUCATION,
+                BleptComponent.PROFESSIONAL_EDUCATION,
+                BleptComponent.SOCIAL_STUDIES
+            ).map { comp -> ComponentProgress(component = comp, progressPercent = 0) }
         )
     )
+
+    val homeUiState: StateFlow<HomeUiState> = combine(
+        combine(
+            repository.observeTopicProgressMap(),
+            repository.observeQuestionStatsMap(),
+            repository.observeSettings(),
+            coverageStatsUiState,
+            repository.observeLinkedApps()
+        ) { topicProgress, questionStats, settings, coverageStats, linkedApps ->
+            val components = coverageStats.componentProgress.ifEmpty {
+                listOf(
+                    BleptComponent.GENERAL_EDUCATION,
+                    BleptComponent.PROFESSIONAL_EDUCATION,
+                    BleptComponent.SOCIAL_STUDIES
+                ).map { comp ->
+                    val analytics = repository.computeComponentAnalytics(comp, topicProgress, questionStats)
+                    ComponentProgress(
+                        component = comp,
+                        progressPercent = analytics.progressPercent,
+                        topicsReviewed = analytics.topicsReviewed,
+                        totalTopics = analytics.totalTopics,
+                        questionsMastered = analytics.questionsMastered,
+                        totalQuestions = analytics.totalQuestions,
+                        gwaContribution = analytics.gwaContribution
+                    )
+                }
+            }
+
+            val weakAreas = repository.computeWeakAreas(topicProgress, questionStats, limit = 3)
+
+            val defaultTopic = SaliganContentCatalog.domains.firstOrNull()?.topics?.firstOrNull()
+            val continueItem = when (settings.lastActivityType) {
+                "PRACTICE" -> ContinueActivity(
+                    isPractice = true,
+                    targetId = settings.lastActivityId,
+                    attemptId = settings.lastAttemptId,
+                    title = settings.lastActivityTitle.ifBlank { "Last Practice Session" },
+                    subtitle = settings.lastActivitySubtitle.ifBlank { "Review your recent assessment" }
+                )
+                "LESSON" -> ContinueActivity(
+                    isPractice = false,
+                    targetId = settings.lastActivityId,
+                    attemptId = 0L,
+                    title = settings.lastActivityTitle.ifBlank { defaultTopic?.title ?: "Start Lesson" },
+                    subtitle = settings.lastActivitySubtitle.ifBlank { "Study Notes" }
+                )
+                else -> defaultTopic?.let { t ->
+                    ContinueActivity(
+                        isPractice = false,
+                        targetId = t.id,
+                        attemptId = 0L,
+                        title = "${t.code} ${t.title}",
+                        subtitle = "Recommended starting lesson"
+                    )
+                }
+            }
+
+            val gurongPinoyLink = linkedApps.firstOrNull { repository.isGurongPinoyLink(it) }
+            val gurongPinoyHasOfflineCopy = gurongPinoyLink?.let { repository.hasOfflineArchive(it) } == true
+
+            HomeUiState(
+                greeting = ExamCountdown.timeOfDayGreeting(),
+                daysUntilExam = ExamCountdown.daysUntilExam(),
+                continueActivity = continueItem,
+                componentProgress = components,
+                weakAreas = weakAreas,
+                coverageStats = coverageStats,
+                gurongPinoyLink = gurongPinoyLink,
+                gurongPinoyHasOfflineCopy = gurongPinoyHasOfflineCopy
+            )
+        },
+        flashcardStatsStore.stats
+    ) { homeState, flashcardStats ->
+        homeState.copy(flashcardStats = flashcardStats)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = HomeUiState(flashcardStats = flashcardStatsStore.stats.value)
+    )
+
+    suspend fun ensureGurongPinoyLink(): LinkedAppEntity = repository.ensureGurongPinoyLinkedApp()
+
+    fun saveGurongPinoyLink(
+        title: String,
+        url: String,
+        openIn: LinkOpenTarget,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val target = repository.ensureGurongPinoyLinkedApp()
+            val result = repository.updateLinkedApp(
+                linkId = target.id,
+                title = title,
+                url = url,
+                openIn = openIn
+            )
+            onResult(result)
+        }
+    }
 }
 
 class SaliganViewModelFactory(
-    private val repository: SaliganRepository
+    private val repository: SaliganRepository,
+    private val sourceTextExtractor: SourceTextExtractor? = null,
+    private val sourceStudyGenerator: SourceStudyGenerator? = null,
+    private val videoLibraryStore: VideoLibraryStore? = null,
+    private val videoPlaybackManager: VideoPlaybackManager? = null,
+    private val sourceFolderStore: SourceFolderStore? = null,
+    private val flashcardStatsStore: FlashcardStatsStore? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
-            modelClass.isAssignableFrom(HomeViewModel::class.java) -> HomeViewModel(repository) as T
+            modelClass.isAssignableFrom(HomeViewModel::class.java) -> HomeViewModel(
+                repository = repository,
+                flashcardStatsStore = flashcardStatsStore ?: FlashcardStatsStore()
+            ) as T
             modelClass.isAssignableFrom(SyllabusViewModel::class.java) -> SyllabusViewModel(repository) as T
             modelClass.isAssignableFrom(TopicDetailViewModel::class.java) -> TopicDetailViewModel(repository) as T
             modelClass.isAssignableFrom(AssessmentViewModel::class.java) -> AssessmentViewModel(repository) as T
-            modelClass.isAssignableFrom(SourcesViewModel::class.java) -> SourcesViewModel(repository) as T
+            modelClass.isAssignableFrom(SourcesViewModel::class.java) -> SourcesViewModel(
+                repository = repository,
+                sourceTextExtractor = sourceTextExtractor ?: SourceTextExtractor(),
+                sourceStudyGenerator = sourceStudyGenerator ?: SourceStudyGenerator(),
+                sourceFolderStore = sourceFolderStore ?: repository.sourceFolderStore ?: SourceFolderStore()
+            ) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(repository) as T
             modelClass.isAssignableFrom(CustomContentViewModel::class.java) -> CustomContentViewModel(repository) as T
             modelClass.isAssignableFrom(BankAuditViewModel::class.java) -> BankAuditViewModel(repository) as T
             modelClass.isAssignableFrom(ItemAnalysisViewModel::class.java) -> ItemAnalysisViewModel(repository) as T
+            modelClass.isAssignableFrom(MistakeLogViewModel::class.java) -> MistakeLogViewModel(repository) as T
+            modelClass.isAssignableFrom(FlashcardsViewModel::class.java) -> FlashcardsViewModel(
+                repository = repository,
+                statsStore = flashcardStatsStore ?: FlashcardStatsStore()
+            ) as T
+            modelClass.isAssignableFrom(VideosViewModel::class.java) -> {
+                val store = requireNotNull(videoLibraryStore) { "VideoLibraryStore is required for VideosViewModel" }
+                val manager = requireNotNull(videoPlaybackManager) { "VideoPlaybackManager is required for VideosViewModel" }
+                VideosViewModel(store, manager) as T
+            }
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

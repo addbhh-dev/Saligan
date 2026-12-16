@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Remove
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.content.SaliganContentCatalog
 import com.example.domain.importer.ImportSkippedItem
 import com.example.domain.model.BleptComponent
+import com.example.domain.model.ReviewStatus
 import com.example.domain.model.SyllabusDomain
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.viewmodel.CustomContentViewModel
@@ -655,34 +657,94 @@ fun LessonEditorContent(
             }
         }
 
+        // Review Status
+        item {
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Review Status",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "Only Approved modules appear in your live Syllabus.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ReviewStatus.entries.forEach { status ->
+                            FilterChip(
+                                selected = draft.reviewStatus == status,
+                                onClick = { viewModel.updateLessonReviewStatus(status) },
+                                label = { Text(status.label) },
+                                colors = chipColors,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("lesson_review_status_${status.name.lowercase()}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Actions
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Cancel")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (draft.reviewStatus != ReviewStatus.APPROVED) {
+                    Button(
+                        onClick = viewModel::saveAndApproveLessonDraft,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("save_and_approve_lesson_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text("Approve & Save Module")
+                    }
                 }
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier
-                        .weight(1.4f)
-                        .height(50.dp)
-                        .testTag("save_lesson_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Save,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(if (draft.isNew) "Save Module" else "Update Module")
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = onSave,
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .height(50.dp)
+                            .testTag("save_lesson_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Save,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(if (draft.isNew) "Save Module" else "Update Module")
+                    }
                 }
             }
         }

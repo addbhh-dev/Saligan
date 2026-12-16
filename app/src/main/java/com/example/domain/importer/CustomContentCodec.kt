@@ -4,6 +4,11 @@ import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.ImportedLessonEntity
 import com.example.data.local.ImportedQuestionEntity
 import com.example.domain.model.CognitiveLevel
+import com.example.domain.model.CommonlyConfusedEntry
+import com.example.domain.model.CommonlyConfusedTryIt
+import com.example.domain.model.FlashcardItem
+import com.example.domain.model.HighYieldTipItem
+import com.example.domain.model.LessonSourceClaim
 import com.example.domain.model.MythFactItem
 import com.example.domain.model.QuestionDifficulty
 import com.example.domain.model.ReviewStatus
@@ -12,6 +17,7 @@ import com.example.domain.model.RichLessonSection
 import com.example.domain.model.RichQuickCheck
 import com.example.domain.model.RichSectionType
 import com.example.domain.model.SituationalTrap
+import com.example.domain.model.UnitKeyFactsTable
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,6 +33,38 @@ object CustomContentCodec {
 
     fun normalizeReviewStatus(raw: String?): ReviewStatus =
         ReviewStatus.fromRaw(raw)
+
+    fun lessonReviewStatus(entity: ImportedLessonEntity): ReviewStatus {
+        val raw = entity.richContentJson.trim()
+        if (raw.isEmpty()) return ReviewStatus.APPROVED
+        return runCatching {
+            val obj = JSONObject(raw)
+            if (obj.has("reviewStatus")) {
+                ReviewStatus.fromRaw(obj.optString("reviewStatus"))
+            } else {
+                ReviewStatus.APPROVED
+            }
+        }.getOrDefault(ReviewStatus.APPROVED)
+    }
+
+    fun withLessonReviewStatus(
+        entity: ImportedLessonEntity,
+        status: ReviewStatus
+    ): ImportedLessonEntity {
+        val existingObj = runCatching {
+            val raw = entity.richContentJson.trim()
+            if (raw.isEmpty()) JSONObject() else JSONObject(raw)
+        }.getOrElse { JSONObject() }
+
+        if (status == ReviewStatus.APPROVED) {
+            existingObj.remove("reviewStatus")
+            val nextJson = if (existingObj.length() == 0) "" else existingObj.toString()
+            return entity.copy(richContentJson = nextJson)
+        }
+
+        existingObj.put("reviewStatus", status.name)
+        return entity.copy(richContentJson = existingObj.toString())
+    }
 
     fun toBackupJsonObject(entity: ImportedQuestionEntity): JSONObject =
         JSONObject().apply {
@@ -81,6 +119,7 @@ object CustomContentCodec {
     fun toBackupLessonJsonObject(entity: ImportedLessonEntity): JSONObject =
         JSONObject().apply {
             put("id", entity.id)
+            put("topicId", entity.topicId.ifBlank { entity.id })
             put("domainId", entity.domainId)
             put("componentName", entity.componentName)
             put("subjectName", entity.subjectName)
@@ -103,8 +142,9 @@ object CustomContentCodec {
     ): ImportedLessonEntity? {
         val id = o.optString("id", "").trim()
         if (id.isEmpty()) return null
+        val topicId = o.optString("topicId", "").trim().ifBlank { id }
         val rawDomainId = o.optString("domainId", "dom_ss_g").trim()
-        val resolvedDomainId = SaliganContentCatalog.resolveDomainId(rawDomainId, id)
+        val resolvedDomainId = SaliganContentCatalog.resolveDomainId(rawDomainId, topicId)
         val resolvedDomain = SaliganContentCatalog.findDomain(resolvedDomainId)
         return ImportedLessonEntity(
             id = id,
@@ -121,13 +161,29 @@ object CustomContentCodec {
             boardTipsJson = o.optString("boardTipsJson", "[]"),
             estimatedMinutes = o.optInt("estimatedMinutes", 10),
             importedAt = o.optLong("importedAt", fallbackTimestamp),
-            richContentJson = o.optString("richContentJson", "")
+            richContentJson = o.optString("richContentJson", ""),
+            topicId = topicId
         )
     }
 
-    fun serializeRichContent(rich: RichLessonContent?): String {
-        if (rich == null) return ""
+    fun serializeRichContent(
+        rich: RichLessonContent?,
+        reviewStatus: ReviewStatus = ReviewStatus.APPROVED
+    ): String {
+        if (rich == null) {
+            return if (reviewStatus == ReviewStatus.APPROVED) {
+                ""
+            } else {
+                JSONObject().apply { put("reviewStatus", reviewStatus.name) }.toString()
+            }
+        }
         val root = JSONObject().apply {
+            if (reviewStatus != ReviewStatus.APPROVED) {
+                put("reviewStatus", reviewStatus.name)
+            }
+            if (rich.topicId.isNotBlank()) {
+                put("topicId", rich.topicId.trim())
+            }
             put("objectives", JSONArray(rich.objectives))
             put("hook", rich.hook)
             put(
@@ -190,6 +246,107 @@ object CustomContentCodec {
             if (rich.upgradesTopicId.isNotBlank()) {
                 put("upgradesTopicId", rich.upgradesTopicId.trim())
             }
+            if (rich.learningOutcome.isNotBlank()) {
+                put("learningOutcome", rich.learningOutcome.trim())
+            }
+            if (rich.part.isNotBlank()) {
+                put("part", rich.part.trim())
+            }
+            if (rich.commonlyConfused.isNotEmpty()) {
+                put(
+                    "commonlyConfused",
+                    JSONArray().apply {
+                        rich.commonlyConfused.forEach { cc ->
+                            put(
+                                JSONObject().apply {
+                                    if (cc.topicId.isNotBlank()) put("topicId", cc.topicId)
+                                    put("confusion", cc.confusion)
+                                    put("whyRightAnswerIsRight", cc.whyRightAnswerIsRight)
+                                    cc.tryIt?.let { tryIt ->
+                                        put(
+                                            "tryIt",
+                                            JSONObject().apply {
+                                                put("stem", tryIt.stem)
+                                                put("choices", JSONArray(tryIt.choices))
+                                                put("answerIndex", tryIt.answerIndex)
+                                                put("rationales", JSONArray(tryIt.rationales))
+                                            }
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+            if (rich.highYieldTips.isNotEmpty()) {
+                put(
+                    "highYieldTips",
+                    JSONArray().apply {
+                        rich.highYieldTips.forEach { tip ->
+                            put(
+                                JSONObject().apply {
+                                    if (tip.topicId.isNotBlank()) put("topicId", tip.topicId)
+                                    put("text", tip.text)
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+            if (rich.flashcards.isNotEmpty()) {
+                put(
+                    "flashcards",
+                    JSONArray().apply {
+                        rich.flashcards.forEach { card ->
+                            put(
+                                JSONObject().apply {
+                                    if (card.topicId.isNotBlank()) put("topicId", card.topicId)
+                                    put("front", card.front)
+                                    put("back", card.back)
+                                    put("type", card.type)
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+            if (rich.mnemonic.isNotBlank()) {
+                put("mnemonic", rich.mnemonic.trim())
+            }
+            rich.unitKeyFacts?.let { table ->
+                put(
+                    "unitKeyFacts",
+                    JSONObject().apply {
+                        put("title", table.title)
+                        put("headers", JSONArray(table.headers))
+                        put(
+                            "rows",
+                            JSONArray().apply {
+                                table.rows.forEach { row -> put(JSONArray(row)) }
+                            }
+                        )
+                    }
+                )
+            }
+            if (rich.sources.isNotEmpty()) {
+                put(
+                    "sources",
+                    JSONArray().apply {
+                        rich.sources.forEach { src ->
+                            put(
+                                JSONObject().apply {
+                                    put("claim", src.claim)
+                                    put("source", src.source)
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+            if (rich.verifyFlags.isNotEmpty()) {
+                put("verifyFlags", JSONArray(rich.verifyFlags))
+            }
         }
         return root.toString()
     }
@@ -199,6 +356,8 @@ object CustomContentCodec {
         if (raw.isEmpty()) return null
         return runCatching {
             val obj = JSONObject(raw)
+            val topicId = obj.optString("topicId", "").trim()
+
             val objectivesArr = obj.optJSONArray("objectives") ?: JSONArray()
             val objectives = (0 until objectivesArr.length())
                 .map { objectivesArr.optString(it, "").trim() }
@@ -266,15 +425,145 @@ object CustomContentCodec {
                 .filter { it.isNotEmpty() }
 
             val upgradesTopicId = obj.optString("upgradesTopicId", "").trim()
+            val learningOutcome = obj.optString("learningOutcome", "").trim()
+            val part = obj.optString("part", "").trim()
+
+            val ccArr = obj.optJSONArray("commonlyConfused") ?: JSONArray()
+            val commonlyConfused = (0 until ccArr.length()).mapNotNull { i ->
+                val cObj = ccArr.optJSONObject(i) ?: return@mapNotNull null
+                val confusion = cObj.optString("confusion", "").trim()
+                val whyRight = cObj.optString("whyRightAnswerIsRight", "").trim()
+                if (confusion.isEmpty() && whyRight.isEmpty()) return@mapNotNull null
+                val tryObj = cObj.optJSONObject("tryIt")
+                val tryIt = if (tryObj != null) {
+                    val stem = tryObj.optString("stem", "").trim()
+                    val chArr = tryObj.optJSONArray("choices") ?: JSONArray()
+                    val choices = (0 until chArr.length())
+                        .map { chArr.optString(it, "").trim() }
+                        .filter { it.isNotEmpty() }
+                    val rArr = tryObj.optJSONArray("rationales") ?: JSONArray()
+                    val rationales = (0 until rArr.length())
+                        .map { rArr.optString(it, "").trim() }
+                    val ansIdx = tryObj.optInt("answerIndex", 0)
+                    if (stem.isNotEmpty() && choices.size >= 2) {
+                        CommonlyConfusedTryIt(
+                            stem = stem,
+                            choices = choices,
+                            answerIndex = ansIdx.coerceIn(0, choices.lastIndex),
+                            rationales = rationales
+                        )
+                    } else null
+                } else null
+                CommonlyConfusedEntry(
+                    topicId = cObj.optString("topicId", "").trim().ifBlank { topicId },
+                    confusion = confusion,
+                    whyRightAnswerIsRight = whyRight,
+                    tryIt = tryIt
+                )
+            }
+
+            val hyArr = obj.optJSONArray("highYieldTips") ?: JSONArray()
+            val highYieldTips = (0 until hyArr.length()).mapNotNull { i ->
+                val rawItem = hyArr.opt(i)
+                when (rawItem) {
+                    is JSONObject -> {
+                        val txt = rawItem.optString("text", "").trim()
+                        if (txt.isEmpty()) null else HighYieldTipItem(
+                            topicId = rawItem.optString("topicId", "").trim().ifBlank { topicId },
+                            text = txt
+                        )
+                    }
+                    is String -> rawItem.trim().takeIf { it.isNotEmpty() }?.let {
+                        HighYieldTipItem(topicId = topicId, text = it)
+                    }
+                    else -> null
+                }
+            }
+
+            val fcArr = obj.optJSONArray("flashcards") ?: JSONArray()
+            val flashcards = (0 until fcArr.length()).mapNotNull { i ->
+                val fObj = fcArr.optJSONObject(i) ?: return@mapNotNull null
+                val front = fObj.optString("front", "").trim()
+                val back = fObj.optString("back", "").trim()
+                if (front.isEmpty() || back.isEmpty()) return@mapNotNull null
+                FlashcardItem(
+                    topicId = fObj.optString("topicId", "").trim().ifBlank { topicId },
+                    front = front,
+                    back = back,
+                    type = fObj.optString("type", "Concept").trim().ifBlank { "Concept" }
+                )
+            }
+
+            val mnemonic = obj.optString("mnemonic", "").trim()
+
+            val ukfObj = obj.optJSONObject("unitKeyFacts")
+            val unitKeyFacts = if (ukfObj != null) {
+                val title = ukfObj.optString("title", "Unit Key Facts").trim().ifBlank { "Unit Key Facts" }
+                val hArr = ukfObj.optJSONArray("headers") ?: JSONArray()
+                val headers = (0 until hArr.length()).map { hArr.optString(it, "").trim() }
+                val rArr = ukfObj.optJSONArray("rows") ?: JSONArray()
+                val rows = (0 until rArr.length()).mapNotNull { rIdx ->
+                    val rowArr = rArr.optJSONArray(rIdx) ?: return@mapNotNull null
+                    (0 until rowArr.length()).map { cIdx -> rowArr.optString(cIdx, "").trim() }
+                }.filter { row -> row.any { it.isNotEmpty() } }
+                if (headers.any { it.isNotEmpty() } || rows.isNotEmpty()) {
+                    UnitKeyFactsTable(title = title, headers = headers, rows = rows)
+                } else null
+            } else null
+
+            val srcArr = obj.optJSONArray("sources") ?: JSONArray()
+            val sources = (0 until srcArr.length()).mapNotNull { i ->
+                val sObj = srcArr.optJSONObject(i) ?: return@mapNotNull null
+                val claim = sObj.optString("claim", "").trim()
+                val source = sObj.optString("source", "").trim()
+                if (claim.isEmpty() && source.isEmpty()) null else LessonSourceClaim(claim, source)
+            }
+
+            val vfArr = obj.optJSONArray("verifyFlags") ?: JSONArray()
+            val verifyFlags = (0 until vfArr.length())
+                .map { vfArr.optString(it, "").trim() }
+                .filter { it.isNotEmpty() }
+
+            if (
+                topicId.isEmpty() &&
+                objectives.isEmpty() &&
+                hook.isEmpty() &&
+                sections.isEmpty() &&
+                myths.isEmpty() &&
+                traps.isEmpty() &&
+                keyPoints.isEmpty() &&
+                upgradesTopicId.isEmpty() &&
+                learningOutcome.isEmpty() &&
+                part.isEmpty() &&
+                commonlyConfused.isEmpty() &&
+                highYieldTips.isEmpty() &&
+                flashcards.isEmpty() &&
+                mnemonic.isEmpty() &&
+                unitKeyFacts == null &&
+                sources.isEmpty() &&
+                verifyFlags.isEmpty()
+            ) {
+                return@runCatching null
+            }
 
             RichLessonContent(
+                topicId = topicId,
                 objectives = objectives,
                 hook = hook,
                 sections = sections,
                 myths = myths,
                 traps = traps,
                 keyPoints = keyPoints,
-                upgradesTopicId = upgradesTopicId
+                upgradesTopicId = upgradesTopicId,
+                learningOutcome = learningOutcome,
+                part = part,
+                commonlyConfused = commonlyConfused,
+                highYieldTips = highYieldTips,
+                flashcards = flashcards,
+                mnemonic = mnemonic,
+                unitKeyFacts = unitKeyFacts,
+                sources = sources,
+                verifyFlags = verifyFlags
             )
         }.getOrNull()
     }
@@ -362,5 +651,23 @@ object CustomContentCodec {
             }
         }
         return slots
+    }
+
+    /**
+     * Extracts an optional failure reason or review note embedded in referenceHint or rationale,
+     * e.g. "[Needs Review: Rationale for choice C contradicts stem]".
+     */
+    fun extractReviewReason(text: String?): String? {
+        if (text.isNullOrBlank()) return null
+        val match = Regex("\\[(?:Needs Review|Review):\\s*([^\\]]+)\\]", RegexOption.IGNORE_CASE).find(text)
+        return match?.groupValues?.get(1)?.trim()
+    }
+
+    /**
+     * Strips "[Needs Review: ...]" prefix from a referenceHint so the underlying source quote displays cleanly.
+     */
+    fun stripReviewReason(text: String?): String {
+        if (text.isNullOrBlank()) return ""
+        return text.replace(Regex("\\[(?:Needs Review|Review):\\s*([^\\]]+)\\]\\s*", RegexOption.IGNORE_CASE), "").trim()
     }
 }

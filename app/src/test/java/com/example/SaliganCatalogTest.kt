@@ -62,7 +62,7 @@ class SaliganCatalogTest {
         assertEquals(listOf(15, 30, 20, 15, 20), peDomains.map { it.tosWeightPercent })
         assertEquals(listOf(23, 45, 30, 22, 30), peDomains.map { it.mockItemCount })
         val peQuestionCount = peDomains.sumOf { SaliganContentCatalog.questionsForDomain(it.id).size }
-        assertEquals(60, peQuestionCount)
+        assertEquals(95, peQuestionCount)
 
         val comingSoonIds = setOf(
             "top_pe_community_leadership",
@@ -110,7 +110,9 @@ class SaliganCatalogTest {
         val crossComponent = SaliganContentCatalog.questionsForSelectedAreaIds(
             setOf("top_ge_comm_lit", "top_pe_learning", "dom_ss_b")
         )
-        val expected = 15 + 10 + SaliganContentCatalog.questionsForDomain("dom_ss_b").size
+        val expected = SaliganContentCatalog.questionsForTopic("top_ge_comm_lit").size +
+            SaliganContentCatalog.questionsForTopic("top_pe_learning").size +
+            SaliganContentCatalog.questionsForDomain("dom_ss_b").size
         assertEquals(expected, crossComponent.size)
     }
 

@@ -9,7 +9,12 @@ data class TopicProgressEntity(
     val isReviewed: Boolean = false,
     val isBookmarked: Boolean = false,
     val personalNote: String = "",
-    val lastReviewedAt: Long = 0L
+    val lastReviewedAt: Long = 0L,
+    val scrollIndex: Int = 0,
+    val scrollOffset: Int = 0,
+    val checkpoint50Passed: Boolean = false,
+    val checkpoint75Passed: Boolean = false,
+    val checkpoint100Passed: Boolean = false
 )
 
 @Entity(tableName = "question_stats")
@@ -20,7 +25,8 @@ data class QuestionStatEntity(
     val correctCount: Int = 0,
     val isBookmarked: Boolean = false,
     val lastAnsweredCorrect: Boolean? = null,
-    val lastAttemptedAt: Long = 0L
+    val lastAttemptedAt: Long = 0L,
+    val topicId: String = ""
 )
 
 @Entity(tableName = "source_bookmarks")
@@ -40,7 +46,9 @@ data class ExamAttemptEntity(
     val passed: Boolean,
     val domainBreakdownSerialized: String,
     val answerDetailsSerialized: String,
-    val completedAt: Long = System.currentTimeMillis()
+    val completedAt: Long = System.currentTimeMillis(),
+    val topicId: String = "",
+    val topicIdsSerialized: String = ""
 )
 
 @Entity(tableName = "app_settings")
@@ -104,6 +112,7 @@ enum class ImportedSourceType(val label: String) {
     PDF("PDF"),
     DOCX("DOCX"),
     IMAGE("Image"),
+    TEXT("Text"),
     JSON("JSON");
 
     companion object {
@@ -142,7 +151,8 @@ data class ImportedLessonEntity(
     val boardTipsJson: String,
     val estimatedMinutes: Int = 10,
     val importedAt: Long = System.currentTimeMillis(),
-    val richContentJson: String = ""
+    val richContentJson: String = "",
+    val topicId: String = ""
 )
 
 @Entity(tableName = "imported_questions")
@@ -165,4 +175,22 @@ data class ImportedQuestionEntity(
     val reviewStatus: String = "APPROVED"
 )
 
-
+@Entity(tableName = "question_attempt_logs")
+data class QuestionAttemptLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val examAttemptId: Long? = null,
+    val questionId: String,
+    val topicId: String,
+    val domainId: String,
+    val component: String,
+    val subject: String,
+    val mode: String,
+    val selectedIndex: Int,
+    val selectedAnswer: String = "",
+    val correctIndex: Int,
+    val isCorrect: Boolean,
+    val timeSpentSeconds: Int,
+    val answeredAt: Long = System.currentTimeMillis(),
+    val mistakeReason: String = "",
+    val rememberRule: String = ""
+)

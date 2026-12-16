@@ -160,7 +160,10 @@ class ItemQualityAndAuditTest {
             .addMigrations(
                 SaliganDatabase.MIGRATION_5_6,
                 SaliganDatabase.MIGRATION_6_7,
-                SaliganDatabase.MIGRATION_7_8
+                SaliganDatabase.MIGRATION_7_8,
+                SaliganDatabase.MIGRATION_8_9,
+                SaliganDatabase.MIGRATION_9_10,
+                SaliganDatabase.MIGRATION_10_11
             )
             .allowMainThreadQueries()
             .build()
@@ -557,6 +560,6 @@ class ItemQualityAndAuditTest {
         assertEquals(77, failSummary.weightedAveragePercent)
         assertTrue(failSummary.hasComponentBelow50)
         assertFalse(failSummary.isBelowPassing)
-        assertEquals(8, db.openHelper.readableDatabase.version)
+        assertEquals(11, db.openHelper.readableDatabase.version)
     }
 }

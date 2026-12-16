@@ -27,11 +27,16 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -72,7 +77,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.domain.model.CommonlyConfusedEntry
 import com.example.domain.model.KeyTerm
+import com.example.domain.model.LessonSourceClaim
 import com.example.domain.model.MythFactItem
 import com.example.domain.model.Question
 import com.example.domain.model.RichLessonContent
@@ -80,20 +87,16 @@ import com.example.domain.model.RichLessonSection
 import com.example.domain.model.RichSectionType
 import com.example.domain.model.SituationalTrap
 import com.example.domain.model.SyllabusTopic
+import com.example.domain.model.UnitKeyFactsTable
 import com.example.ui.components.SaliganPillBadge
 import com.example.ui.components.correctGreenColor
 import com.example.ui.components.correctGreenContainerColor
 import com.example.ui.components.correctGreenOnContainerColor
-import com.example.ui.theme.LightSkyHighlight
-import com.example.ui.theme.MutedBlueGray
-import com.example.ui.theme.OnPastelBluePrimary
-import com.example.ui.theme.PastelBluePrimary
-import com.example.ui.theme.PastelCyanGenEd
-import com.example.ui.theme.PastelLavenderProfEd
-import com.example.ui.theme.PastelMintCorrect
-import com.example.ui.theme.SoftCoralContainer
-import com.example.ui.theme.SoftCoralOnContainer
-import com.example.ui.theme.SoftCoralWeak
+import com.example.ui.components.saliganTranslucentDrillButtonBorder
+import com.example.ui.components.saliganTranslucentDrillButtonColors
+import com.example.ui.components.warningAmberColor
+import com.example.ui.components.warningAmberContainerColor
+import com.example.ui.components.warningAmberOnContainerColor
 
 data class RichLessonInteractiveState(
     val checkedObjectives: MutableMap<Int, Boolean>,
@@ -197,6 +200,20 @@ fun LazyListScope.richLessonReadingItems(
         )
     }
 
+    // Verify Flags
+    if (rich.verifyFlags.isNotEmpty()) {
+        item(key = "rich_verify_flags_${topic.id}") {
+            VerifyFlagsCard(flags = rich.verifyFlags)
+        }
+    }
+
+    // Learning Outcome
+    if (rich.learningOutcome.isNotBlank()) {
+        item(key = "rich_learning_outcome_${topic.id}") {
+            LearningOutcomeCard(learningOutcome = rich.learningOutcome)
+        }
+    }
+
     // Hook
     if (rich.hook.isNotBlank()) {
         item(key = "rich_hook_${topic.id}") {
@@ -236,6 +253,23 @@ fun LazyListScope.richLessonReadingItems(
         )
     }
 
+    // Optional Mnemonic
+    if (rich.mnemonic.isNotBlank()) {
+        item(key = "rich_mnemonic_${topic.id}") {
+            MnemonicCard(mnemonic = rich.mnemonic)
+        }
+    }
+
+    // Commonly Confused (with interactive Try It)
+    if (rich.commonlyConfused.isNotEmpty()) {
+        item(key = "rich_commonly_confused_${topic.id}") {
+            CommonlyConfusedInteractiveSection(
+                topicId = topic.id,
+                entries = rich.commonlyConfused
+            )
+        }
+    }
+
     // Myth or Fact
     if (rich.myths.isNotEmpty()) {
         item(key = "rich_myths_${topic.id}") {
@@ -258,6 +292,13 @@ fun LazyListScope.richLessonReadingItems(
         }
     }
 
+    // Optional Unit Key Facts Table
+    if (rich.unitKeyFacts != null && (rich.unitKeyFacts.headers.isNotEmpty() || rich.unitKeyFacts.rows.isNotEmpty())) {
+        item(key = "rich_unit_key_facts_${topic.id}") {
+            UnitKeyFactsTableCard(table = rich.unitKeyFacts)
+        }
+    }
+
     // Key Points
     if (rich.keyPoints.isNotEmpty()) {
         item(key = "rich_keypoints_${topic.id}") {
@@ -266,6 +307,13 @@ fun LazyListScope.richLessonReadingItems(
                 keyTerms = topic.keyTerms,
                 onTermClick = interactive.onOpenTerm
             )
+        }
+    }
+
+    // Sources & Claims
+    if (rich.sources.isNotEmpty()) {
+        item(key = "rich_sources_${topic.id}") {
+            LessonSourcesCard(sources = rich.sources)
         }
     }
 }
@@ -283,7 +331,7 @@ private fun FourPartProgressCard(
 
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -306,17 +354,17 @@ private fun FourPartProgressCard(
                 Text(
                     text = "$completedCount / ${activeStages.size} parts completed",
                     style = MaterialTheme.typography.labelMedium,
-                    color = LightSkyHighlight
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             LinearProgressIndicator(
                 progress = { progress },
                 color = if (completedCount == activeStages.size && activeStages.isNotEmpty()) {
-                    PastelMintCorrect
+                    correctGreenColor()
                 } else {
-                    PastelBluePrimary
+                    MaterialTheme.colorScheme.primary
                 },
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
@@ -326,21 +374,22 @@ private fun FourPartProgressCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val accent = MaterialTheme.colorScheme.primary
+                val green = correctGreenColor()
                 RichSectionType.entries.forEach { type ->
                     val isDone = completedStages[type] == true
                     val isPresent = type in presentTypes
-                    val accent = sectionTypeAccent(type)
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = when {
                             isDone -> correctGreenContainerColor()
-                            isPresent -> accent.copy(alpha = 0.16f)
+                            isPresent -> MaterialTheme.colorScheme.primaryContainer
                             else -> MaterialTheme.colorScheme.surfaceContainerLow
                         },
                         border = BorderStroke(
                             1.dp,
                             when {
-                                isDone -> PastelMintCorrect
+                                isDone -> green
                                 isPresent -> accent.copy(alpha = 0.55f)
                                 else -> MaterialTheme.colorScheme.outlineVariant
                             }
@@ -360,7 +409,7 @@ private fun FourPartProgressCard(
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = "Completed",
-                                    tint = PastelMintCorrect,
+                                    tint = green,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -369,8 +418,8 @@ private fun FourPartProgressCard(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = when {
                                     isDone -> correctGreenOnContainerColor()
-                                    isPresent -> accent
-                                    else -> MutedBlueGray.copy(alpha = 0.6f)
+                                    isPresent -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 },
                                 fontWeight = if (isPresent) FontWeight.SemiBold else FontWeight.Normal
                             )
@@ -390,8 +439,8 @@ private fun RichHookCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, PastelBluePrimary.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("rich_hook_card")
@@ -404,8 +453,8 @@ private fun RichHookCard(
         ) {
             SaliganPillBadge(
                 text = "OPENING SCENARIO",
-                containerColor = PastelBluePrimary.copy(alpha = 0.16f),
-                contentColor = PastelBluePrimary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 icon = Icons.Filled.AutoAwesome
             )
             TappableTermsParagraph(
@@ -454,7 +503,7 @@ private fun RichObjectivesChecklistCard(
                     Icon(
                         imageVector = Icons.Filled.School,
                         contentDescription = null,
-                        tint = LightSkyHighlight,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -491,8 +540,8 @@ private fun RichObjectivesChecklistCard(
                         checked = checked,
                         onCheckedChange = { onToggleObjective(idx) },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = PastelMintCorrect,
-                            checkmarkColor = OnPastelBluePrimary,
+                            checkedColor = MaterialTheme.colorScheme.primary,
+                            checkmarkColor = MaterialTheme.colorScheme.onPrimary,
                             uncheckedColor = MaterialTheme.colorScheme.outline
                         )
                     )
@@ -522,7 +571,8 @@ private fun RichSectionCard(
     onToggleComplete: () -> Unit,
     onTermClick: (KeyTerm) -> Unit
 ) {
-    val accent = sectionTypeAccent(section.type)
+    val accent = MaterialTheme.colorScheme.primary
+    val green = correctGreenColor()
     var revealQuickCheck by remember(topicId, sectionIndex) { mutableStateOf(false) }
 
     Card(
@@ -530,7 +580,7 @@ private fun RichSectionCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = BorderStroke(
             1.dp,
-            if (isCompleted) PastelMintCorrect.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+            if (isCompleted) green.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -549,9 +599,9 @@ private fun RichSectionCard(
             ) {
                 SaliganPillBadge(
                     text = section.type.name,
-                    containerColor = accent.copy(alpha = 0.16f),
-                    contentColor = accent,
-                    borderColor = accent.copy(alpha = 0.45f)
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant
                 )
                 TextButton(
                     onClick = onToggleComplete,
@@ -562,13 +612,13 @@ private fun RichSectionCard(
                     Icon(
                         imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Check,
                         contentDescription = null,
-                        tint = if (isCompleted) PastelMintCorrect else MutedBlueGray,
+                        tint = if (isCompleted) green else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (isCompleted) "Read" else "Mark read",
-                        color = if (isCompleted) PastelMintCorrect else LightSkyHighlight
+                        color = if (isCompleted) green else MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -594,8 +644,8 @@ private fun RichSectionCard(
             if (section.example.isNotBlank()) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -613,7 +663,7 @@ private fun RichSectionCard(
                             keyTerms = keyTerms,
                             onTermClick = onTermClick,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                lineHeight = (MaterialTheme.typography.bodyMedium.fontSize.value * 1.48f).sp
+                                lineHeight = (MaterialTheme.typography.bodyMedium.fontSize.value * 1.55f).sp
                             ),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -624,7 +674,7 @@ private fun RichSectionCard(
             if (section.quickCheck != null) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -639,13 +689,13 @@ private fun RichSectionCard(
                             Icon(
                                 imageVector = Icons.Filled.Quiz,
                                 contentDescription = null,
-                                tint = LightSkyHighlight,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Quick Check",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = LightSkyHighlight,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -712,8 +762,8 @@ private fun MythOrFactInteractiveCard(
 
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, PastelLavenderProfEd.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("rich_myth_fact_card")
@@ -730,7 +780,7 @@ private fun MythOrFactInteractiveCard(
                 Text(
                     text = "Myth or Fact",
                     style = MaterialTheme.typography.titleMedium,
-                    color = PastelLavenderProfEd
+                    color = MaterialTheme.colorScheme.primary
                 )
                 if (!roundFinished && activeIndices.isNotEmpty()) {
                     SaliganPillBadge(
@@ -834,12 +884,12 @@ private fun MythOrFactInteractiveCard(
                         val btnColors = when {
                             !answered -> ButtonDefaults.outlinedButtonColors()
                             isPicked && isCorrectChoice -> ButtonDefaults.buttonColors(
-                                containerColor = PastelMintCorrect,
-                                contentColor = OnPastelBluePrimary
+                                containerColor = correctGreenColor(),
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                             isPicked && !isCorrectChoice -> ButtonDefaults.buttonColors(
-                                containerColor = SoftCoralWeak,
-                                contentColor = OnPastelBluePrimary
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
                             )
                             isCorrectChoice -> ButtonDefaults.buttonColors(
                                 containerColor = correctGreenContainerColor(),
@@ -887,7 +937,7 @@ private fun MythOrFactInteractiveCard(
                     val wasRight = pickedIsMyth == currentItem.isMyth
                     Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = if (wasRight) correctGreenContainerColor() else SoftCoralContainer,
+                        color = if (wasRight) correctGreenContainerColor() else MaterialTheme.colorScheme.errorContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -898,13 +948,13 @@ private fun MythOrFactInteractiveCard(
                                 text = (if (wasRight) "Correct — " else "Misconception Trap — ") +
                                     if (currentItem.isMyth) "This is a MYTH" else "This is a FACT",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (wasRight) correctGreenOnContainerColor() else SoftCoralOnContainer
+                                color = if (wasRight) correctGreenOnContainerColor() else MaterialTheme.colorScheme.onErrorContainer
                             )
                             if (currentItem.explanation.isNotBlank()) {
                                 Text(
                                     text = currentItem.explanation,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (wasRight) correctGreenOnContainerColor() else SoftCoralOnContainer
+                                    color = if (wasRight) correctGreenOnContainerColor() else MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
                         }
@@ -950,7 +1000,7 @@ private fun SituationalTrapsSection(
             Icon(
                 imageVector = Icons.Filled.WarningAmber,
                 contentDescription = null,
-                tint = SoftCoralWeak,
+                tint = warningAmberColor(),
                 modifier = Modifier.size(20.dp)
             )
             Column {
@@ -985,7 +1035,7 @@ private fun SituationalTrapsSection(
                     Text(
                         text = "SCENARIO ${idx + 1}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LightSkyHighlight
+                        color = MaterialTheme.colorScheme.primary
                     )
                     TappableTermsParagraph(
                         text = trap.scenario,
@@ -997,8 +1047,8 @@ private fun SituationalTrapsSection(
                     if (trap.temptingChoice.isNotBlank()) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
-                            color = SoftCoralWeak.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, SoftCoralWeak.copy(alpha = 0.45f)),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -1008,7 +1058,7 @@ private fun SituationalTrapsSection(
                                 Text(
                                     text = "Tempting Trap Choice",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = SoftCoralWeak
+                                    color = MaterialTheme.colorScheme.error
                                 )
                                 Text(
                                     text = trap.temptingChoice,
@@ -1040,19 +1090,19 @@ private fun SituationalTrapsSection(
                             if (trap.whyWrong.isNotBlank()) {
                                 Surface(
                                     shape = MaterialTheme.shapes.small,
-                                    color = SoftCoralContainer,
+                                    color = MaterialTheme.colorScheme.errorContainer,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Text(
                                             text = "WHY IT'S WRONG",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = SoftCoralOnContainer
+                                            color = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                         Text(
                                             text = trap.whyWrong,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = SoftCoralOnContainer
+                                            color = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                     }
                                 }
@@ -1060,14 +1110,14 @@ private fun SituationalTrapsSection(
                             if (trap.cue.isNotBlank()) {
                                 Surface(
                                     shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Text(
                                             text = "CUE TO NOTICE",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = LightSkyHighlight
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
                                             text = trap.cue,
@@ -1113,8 +1163,8 @@ private fun KeyPointsCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, PastelMintCorrect.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("rich_key_points_card")
@@ -1132,7 +1182,7 @@ private fun KeyPointsCard(
                 Icon(
                     imageVector = Icons.Filled.Lightbulb,
                     contentDescription = null,
-                    tint = PastelMintCorrect,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
@@ -1151,13 +1201,13 @@ private fun KeyPointsCard(
                             .padding(top = 2.dp)
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(PastelMintCorrect.copy(alpha = 0.20f)),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "${idx + 1}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PastelMintCorrect,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1166,7 +1216,7 @@ private fun KeyPointsCard(
                         keyTerms = keyTerms,
                         onTermClick = onTermClick,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            lineHeight = (MaterialTheme.typography.bodyMedium.fontSize.value * 1.45f).sp
+                            lineHeight = (MaterialTheme.typography.bodyMedium.fontSize.value * 1.55f).sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -1235,14 +1285,14 @@ fun RichCheckQuestionsPreviewCard(
                         shape = MaterialTheme.shapes.small,
                         color = when {
                             showAnswer && isRight -> correctGreenContainerColor()
-                            showAnswer && picked && !isRight -> SoftCoralContainer
+                            showAnswer && picked && !isRight -> MaterialTheme.colorScheme.errorContainer
                             else -> MaterialTheme.colorScheme.surfaceContainerLow
                         },
                         border = BorderStroke(
                             1.dp,
                             when {
                                 showAnswer && isRight -> correctGreenColor()
-                                showAnswer && picked && !isRight -> SoftCoralWeak
+                                showAnswer && picked && !isRight -> MaterialTheme.colorScheme.error
                                 else -> MaterialTheme.colorScheme.outlineVariant
                             }
                         ),
@@ -1256,7 +1306,7 @@ fun RichCheckQuestionsPreviewCard(
                             style = MaterialTheme.typography.bodyMedium,
                             color = when {
                                 showAnswer && isRight -> correctGreenOnContainerColor()
-                                showAnswer && picked && !isRight -> SoftCoralOnContainer
+                                showAnswer && picked && !isRight -> MaterialTheme.colorScheme.onErrorContainer
                                 else -> MaterialTheme.colorScheme.onSurface
                             },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
@@ -1273,8 +1323,10 @@ fun RichCheckQuestionsPreviewCard(
                 }
             }
 
-            FilledTonalButton(
+            Button(
                 onClick = { onDrillTopic(topicId) },
+                colors = saliganTranslucentDrillButtonColors(),
+                border = saliganTranslucentDrillButtonBorder(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -1282,6 +1334,425 @@ fun RichCheckQuestionsPreviewCard(
                 Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Start Full Topic Drill (${questions.size} Qs)")
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerifyFlagsCard(flags: List<String>) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = warningAmberContainerColor(),
+        border = BorderStroke(1.dp, warningAmberColor().copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rich_verify_flags_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.WarningAmber,
+                    contentDescription = "Verification flags",
+                    tint = warningAmberOnContainerColor(),
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Verification Notes (${flags.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = warningAmberOnContainerColor()
+                )
+            }
+            flags.forEach { flag ->
+                Text(
+                    text = "• $flag",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = warningAmberOnContainerColor()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LearningOutcomeCard(learningOutcome: String) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rich_learning_outcome_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+                .widthIn(max = 680.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SaliganPillBadge(
+                text = "LEARNING OUTCOME",
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                icon = Icons.Filled.FactCheck
+            )
+            Text(
+                text = learningOutcome,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun MnemonicCard(mnemonic: String) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rich_mnemonic_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Psychology,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Memory Aid / Mnemonic",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = mnemonic,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun CommonlyConfusedInteractiveSection(
+    topicId: String,
+    entries: List<CommonlyConfusedEntry>
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.testTag("rich_commonly_confused_section")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Quiz,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = "Commonly Confused (${entries.size})",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        entries.forEachIndexed { idx, entry ->
+            var showExplanation by remember(topicId, idx) { mutableStateOf(false) }
+            var selectedTryIt by remember(topicId, idx) { mutableStateOf<Int?>(null) }
+            var lockedTryIt by remember(topicId, idx) { mutableStateOf(false) }
+
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("rich_commonly_confused_card_$idx")
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = entry.confusion,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    OutlinedButton(
+                        onClick = { showExplanation = !showExplanation },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("commonly_confused_explain_$idx")
+                    ) {
+                        Icon(
+                            imageVector = if (showExplanation) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (showExplanation) "Hide distinction" else "Why the right answer is right")
+                    }
+
+                    AnimatedVisibility(visible = showExplanation) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = correctGreenContainerColor(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = entry.whyRightAnswerIsRight,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = correctGreenOnContainerColor(),
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+
+                    val tryIt = entry.tryIt
+                    if (tryIt != null) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SaliganPillBadge(
+                            text = "TRY IT",
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = tryIt.stem,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        tryIt.choices.forEachIndexed { cIdx, choice ->
+                            val picked = selectedTryIt == cIdx
+                            val isRight = cIdx == tryIt.answerIndex
+                            val answered = lockedTryIt && selectedTryIt != null
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = when {
+                                    answered && isRight -> correctGreenContainerColor()
+                                    answered && picked && !isRight -> MaterialTheme.colorScheme.errorContainer
+                                    picked -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                border = BorderStroke(
+                                    width = if (picked || (answered && isRight)) 1.5.dp else 1.dp,
+                                    color = when {
+                                        answered && isRight -> correctGreenColor()
+                                        answered && picked && !isRight -> MaterialTheme.colorScheme.error
+                                        picked -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.outlineVariant
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable(enabled = !lockedTryIt) { selectedTryIt = cIdx }
+                                    .testTag("tryit_${idx}_choice_$cIdx")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "${'A' + cIdx}. $choice",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = when {
+                                            answered && isRight -> correctGreenOnContainerColor()
+                                            answered && picked && !isRight -> MaterialTheme.colorScheme.onErrorContainer
+                                            picked -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                    val rationaleText = tryIt.rationales.getOrNull(cIdx).orEmpty()
+                                    if (answered && rationaleText.isNotBlank()) {
+                                        Text(
+                                            text = rationaleText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = when {
+                                                isRight -> correctGreenOnContainerColor()
+                                                picked -> MaterialTheme.colorScheme.onErrorContainer
+                                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (selectedTryIt != null && !lockedTryIt) {
+                            Button(
+                                onClick = { lockedTryIt = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("tryit_${idx}_lock_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Lock Answer & View Rationale")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnitKeyFactsTableCard(table: UnitKeyFactsTable) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rich_unit_key_facts_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.TableChart,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = table.title.ifBlank { "Unit Key Facts" },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            if (table.headers.isNotEmpty()) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        table.headers.forEach { header ->
+                            Text(
+                                text = header,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            table.rows.forEachIndexed { rIdx, rowCells ->
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (rIdx % 2 == 0) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowCells.forEach { cell ->
+                            Text(
+                                text = cell,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonSourcesCard(sources: List<LessonSourceClaim>) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("rich_sources_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Sources & Citations (${sources.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            sources.forEachIndexed { idx, entry ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (entry.claim.isNotBlank()) {
+                        Text(
+                            text = "${idx + 1}. ${entry.claim}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (entry.source.isNotBlank()) {
+                        Text(
+                            text = "Source: ${entry.source}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
     }
@@ -1296,7 +1767,7 @@ fun TappableTermsParagraph(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val linkColor = LightSkyHighlight
+    val linkColor = MaterialTheme.colorScheme.primary
     val annotated = remember(text, keyTerms, linkColor) {
         buildTappableTermsAnnotatedString(
             text = text,
@@ -1372,11 +1843,4 @@ fun buildTappableTermsAnnotatedString(
             append(text.substring(cursor))
         }
     }
-}
-
-private fun sectionTypeAccent(type: RichSectionType): Color = when (type) {
-    RichSectionType.DEFINE -> PastelBluePrimary
-    RichSectionType.EXPLAIN -> PastelCyanGenEd
-    RichSectionType.DISCUSS -> PastelLavenderProfEd
-    RichSectionType.SYNTHESIZE -> PastelMintCorrect
 }

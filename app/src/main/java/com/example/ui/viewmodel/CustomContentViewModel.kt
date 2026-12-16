@@ -14,7 +14,11 @@ import com.example.domain.importer.ParsedImportedQuestion
 import com.example.domain.importer.SaliganContentImporter
 import com.example.domain.model.BleptComponent
 import com.example.domain.model.CognitiveLevel
+import com.example.domain.model.CommonlyConfusedEntry
+import com.example.domain.model.FlashcardItem
+import com.example.domain.model.HighYieldTipItem
 import com.example.domain.model.KeyTerm
+import com.example.domain.model.LessonSourceClaim
 import com.example.domain.model.MythFactItem
 import com.example.domain.model.NoteSection
 import com.example.domain.model.Question
@@ -27,6 +31,7 @@ import com.example.domain.model.RichSectionType
 import com.example.domain.model.SituationalTrap
 import com.example.domain.model.SyllabusDomain
 import com.example.domain.model.SyllabusTopic
+import com.example.domain.model.UnitKeyFactsTable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +78,7 @@ data class RichLessonSectionDraft(
 
 data class LessonDraftState(
     val id: String = "",
+    val topicId: String = "",
     val isNew: Boolean = true,
     val component: BleptComponent = BleptComponent.SOCIAL_STUDIES,
     val domainId: String = SaliganContentCatalog.findDomain("dom_ss_g")?.id
@@ -95,6 +101,16 @@ data class LessonDraftState(
     val myths: List<MythFactItem> = emptyList(),
     val traps: List<SituationalTrap> = emptyList(),
     val keyPoints: List<String> = emptyList(),
+    val learningOutcome: String = "",
+    val part: String = "",
+    val commonlyConfused: List<CommonlyConfusedEntry> = emptyList(),
+    val highYieldTips: List<HighYieldTipItem> = emptyList(),
+    val flashcards: List<FlashcardItem> = emptyList(),
+    val mnemonic: String = "",
+    val unitKeyFacts: UnitKeyFactsTable? = null,
+    val sources: List<LessonSourceClaim> = emptyList(),
+    val verifyFlags: List<String> = emptyList(),
+    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED,
     val validationError: String? = null
 )
 
@@ -502,6 +518,11 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         }
     }
 
+    fun saveAndApproveQuestionDraft() {
+        questionDraft.update { it.copy(reviewStatus = ReviewStatus.APPROVED, validationError = null) }
+        saveQuestionDraft()
+    }
+
     // --- Lesson Editor CRUD ---
 
     fun startNewLesson() {
@@ -552,8 +573,10 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
 
         completedExitMessage.value = null
         editorStatusMessage.value = null
+        val newId = "custom_lesson_${System.currentTimeMillis()}"
         lessonDraft.value = LessonDraftState(
-            id = if (asDuplicate) "custom_lesson_${System.currentTimeMillis()}" else entity.id,
+            id = if (asDuplicate) newId else entity.id,
+            topicId = if (asDuplicate) newId else entity.topicId.ifBlank { rich?.topicId.orEmpty() }.ifBlank { entity.id },
             isNew = asDuplicate,
             component = component,
             domainId = domain?.id ?: entity.domainId,
@@ -583,9 +606,27 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             myths = rich?.myths.orEmpty(),
             traps = rich?.traps.orEmpty(),
             keyPoints = rich?.keyPoints.orEmpty(),
+            learningOutcome = rich?.learningOutcome.orEmpty(),
+            part = rich?.part.orEmpty(),
+            commonlyConfused = rich?.commonlyConfused.orEmpty(),
+            highYieldTips = rich?.highYieldTips.orEmpty(),
+            flashcards = rich?.flashcards.orEmpty(),
+            mnemonic = rich?.mnemonic.orEmpty(),
+            unitKeyFacts = rich?.unitKeyFacts,
+            sources = rich?.sources.orEmpty(),
+            verifyFlags = rich?.verifyFlags.orEmpty(),
+            reviewStatus = if (asDuplicate) {
+                ReviewStatus.APPROVED
+            } else {
+                CustomContentCodec.lessonReviewStatus(entity)
+            },
             validationError = null
         )
         editorMode.value = CustomContentEditorMode.LESSON_EDITOR
+    }
+
+    fun updateLessonReviewStatus(status: ReviewStatus) {
+        lessonDraft.update { it.copy(reviewStatus = status, validationError = null) }
     }
 
     fun updateLessonComponent(component: BleptComponent) {
@@ -998,6 +1039,11 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         }
     }
 
+    fun saveAndApproveLessonDraft() {
+        lessonDraft.update { it.copy(reviewStatus = ReviewStatus.APPROVED, validationError = null) }
+        saveLessonDraft()
+    }
+
     fun addCheckQuestionFromLessonEditor() {
         val draft = lessonDraft.value
         val cleanTitle = draft.title.trim()
@@ -1067,6 +1113,7 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
         }
         val cleanKeyPoints = draft.keyPoints.map { it.trim() }.filter { it.isNotEmpty() }
         val cleanUpgrades = draft.upgradesTopicId.trim()
+        val effectiveTopicId = draft.topicId.trim().ifBlank { cleanUpgrades }.ifBlank { draft.id }
 
         val hasAnyRich = cleanHook.isNotEmpty() ||
             cleanObjectives.isNotEmpty() ||
@@ -1074,17 +1121,36 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             cleanMyths.isNotEmpty() ||
             cleanTraps.isNotEmpty() ||
             cleanKeyPoints.isNotEmpty() ||
-            cleanUpgrades.isNotEmpty()
+            cleanUpgrades.isNotEmpty() ||
+            draft.learningOutcome.isNotBlank() ||
+            draft.part.isNotBlank() ||
+            draft.commonlyConfused.isNotEmpty() ||
+            draft.highYieldTips.isNotEmpty() ||
+            draft.flashcards.isNotEmpty() ||
+            draft.mnemonic.isNotBlank() ||
+            draft.unitKeyFacts != null ||
+            draft.sources.isNotEmpty() ||
+            draft.verifyFlags.isNotEmpty()
 
         return if (hasAnyRich) {
             RichLessonContent(
+                topicId = effectiveTopicId,
                 objectives = cleanObjectives,
                 hook = cleanHook,
                 sections = cleanRichSections,
                 myths = cleanMyths,
                 traps = cleanTraps,
                 keyPoints = cleanKeyPoints,
-                upgradesTopicId = cleanUpgrades
+                upgradesTopicId = cleanUpgrades,
+                learningOutcome = draft.learningOutcome.trim(),
+                part = draft.part.trim(),
+                commonlyConfused = draft.commonlyConfused,
+                highYieldTips = draft.highYieldTips,
+                flashcards = draft.flashcards,
+                mnemonic = draft.mnemonic.trim(),
+                unitKeyFacts = draft.unitKeyFacts,
+                sources = draft.sources,
+                verifyFlags = draft.verifyFlags
             )
         } else {
             null
@@ -1117,6 +1183,7 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             SaliganContentCatalog.findDomain(draft.domainId)?.shortTitle ?: draft.component.shortTitle
         }
         val cleanTosTopic = draft.tosTopic.trim().ifBlank { cleanTitle }
+        val effectiveTopicId = draft.topicId.trim().ifBlank { draft.upgradesTopicId.trim() }.ifBlank { draft.id }
 
         return ImportedLessonEntity(
             id = draft.id,
@@ -1133,7 +1200,8 @@ class CustomContentViewModel(private val repository: SaliganRepository) : ViewMo
             boardTipsJson = SaliganContentImporter.serializeStringList(cleanTips),
             estimatedMinutes = draft.estimatedMinutes.coerceIn(3, 90),
             importedAt = System.currentTimeMillis(),
-            richContentJson = CustomContentCodec.serializeRichContent(rich)
+            richContentJson = CustomContentCodec.serializeRichContent(rich, draft.reviewStatus),
+            topicId = effectiveTopicId
         )
     }
 
