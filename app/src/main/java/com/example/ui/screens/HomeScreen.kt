@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.NetworkConnectivityHelper
+import com.example.data.local.DailyQuestType
 import com.example.data.local.FlashcardLifetimeStats
 import com.example.data.local.LinkOpenTarget
 import com.example.data.local.LinkedAppEntity
@@ -71,6 +71,8 @@ import com.example.data.repository.SaliganRepository
 import com.example.data.repository.WeakAreaItem
 import com.example.domain.LinkUrlValidator
 import com.example.ui.components.SaliganPillBadge
+import com.example.ui.components.StreakPetHomeCard
+import com.example.ui.components.StreakPetSanctuaryDialog
 import com.example.ui.components.componentAccentPalette
 import com.example.ui.components.correctGreenColor
 import com.example.ui.components.correctGreenContainerColor
@@ -91,6 +93,7 @@ fun HomeScreen(
     onContinueActivity: (ContinueActivity) -> Unit = {},
     onOpenWeakArea: (String) -> Unit,
     onStartPractice: () -> Unit = {},
+    onOpenLearn: () -> Unit = {},
     onOpenFlashcards: () -> Unit = {},
     onOpenAttemptResult: (Long) -> Unit = {},
     onOpenLinkedAppWebView: (linkId: Long, offlineMode: Boolean) -> Unit = { _, _ -> },
@@ -102,6 +105,10 @@ fun HomeScreen(
         )
     },
     onSaveGurongPinoyLink: (title: String, url: String, openIn: LinkOpenTarget, onResult: (Result<Unit>) -> Unit) -> Unit = { _, _, _, _ -> },
+    onClaimStreakMilestone: (Int) -> String? = { null },
+    onFeedStreakPet: () -> Result<String> = { Result.failure(IllegalStateException("Unavailable")) },
+    onPetStreakCompanion: () -> String = { "" },
+    onBuyOrEquipPetAccessory: (String) -> Result<String> = { Result.failure(IllegalStateException("Unavailable")) },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -109,6 +116,7 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var weakAreasExpanded by rememberSaveable { mutableStateOf(false) }
     var showEditGurongPinoyDialog by rememberSaveable { mutableStateOf(false) }
+    var showPetSanctuaryDialog by rememberSaveable { mutableStateOf(false) }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -216,9 +224,23 @@ fun HomeScreen(
                 }
             }
 
-            // 2. Small streak
-            item {
-                CompactStreakCard(stats = state.coverageStats)
+            // 2. 7-Day Streak Pet & Daily Quests
+            item(key = "home_streak_pet_card") {
+                StreakPetHomeCard(
+                    streakState = state.streakPetState,
+                    onOpenSanctuary = { showPetSanctuaryDialog = true },
+                    onGoToQuest = { questType ->
+                        when (questType) {
+                            DailyQuestType.STUDY_LESSON -> onOpenLearn()
+                            DailyQuestType.ANSWER_QUESTIONS -> onStartPractice()
+                            DailyQuestType.REVIEW_FLASHCARDS -> onOpenFlashcards()
+                        }
+                    },
+                    onClaimMilestone = { day ->
+                        val msg = onClaimStreakMilestone(day)
+                        if (!msg.isNullOrBlank()) showMessage(msg)
+                    }
+                )
             }
 
             // 3. Overall BLEPT Readiness analytics
@@ -283,56 +305,36 @@ fun HomeScreen(
             }
         )
     }
-}
-
-@Composable
-private fun CompactStreakCard(
-    stats: CoverageStatsUiState
-) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_streak_milestone_card")
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.LocalFireDepartment,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+    if (showPetSanctuaryDialog) {
+        StreakPetSanctuaryDialog(
+            streakState = state.streakPetState,
+            onDismiss = { showPetSanctuaryDialog = false },
+            onGoToQuest = { questType ->
+                when (questType) {
+                    DailyQuestType.STUDY_LESSON -> onOpenLearn()
+                    DailyQuestType.ANSWER_QUESTIONS -> onStartPractice()
+                    DailyQuestType.REVIEW_FLASHCARDS -> onOpenFlashcards()
                 }
+            },
+            onClaimMilestone = { day ->
+                val msg = onClaimStreakMilestone(day)
+                if (!msg.isNullOrBlank()) showMessage(msg)
+            },
+            onFeedPet = {
+                onFeedStreakPet()
+                    .onSuccess { showMessage(it) }
+                    .onFailure { showMessage(it.message ?: "Could not feed pet") }
+            },
+            onPetCompanion = {
+                val msg = onPetStreakCompanion()
+                if (msg.isNotBlank()) showMessage(msg)
+            },
+            onBuyOrEquipAccessory = { id ->
+                onBuyOrEquipPetAccessory(id)
+                    .onSuccess { showMessage(it) }
+                    .onFailure { showMessage(it.message ?: "Could not update accessory") }
             }
-
-            Text(
-                text = "5-Day Streak",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-
-            SaliganPillBadge(
-                text = "${stats.topicsReviewedCount}/${stats.totalTopicsCount} topics",
-                containerColor = correctGreenContainerColor(),
-                contentColor = correctGreenOnContainerColor(),
-                monospace = true
-            )
-        }
+        )
     }
 }
 

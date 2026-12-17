@@ -515,14 +515,61 @@ class ItemQualityAndAuditTest {
         assertTrue(QualityWarningCategory.MISSING_COMPETENCY_CODE in groupCategories)
         assertTrue(QualityWarningCategory.FEWER_THAN_4_CHOICES in groupCategories)
 
-        // Cognitive breakdown sums to totalQuestions
+        // Cognitive breakdown sums to totalQuestions and includes newly tagged built-in Apply+ items
         assertEquals(report.totalQuestions, report.cognitiveBreakdown.sumOf { it.count })
-        assertEquals(1, report.applyOrHigherCount)
+        assertTrue(report.applyOrHigherCount >= 180)
+        assertTrue(report.meetsApplyTarget)
 
         // TOS topic weights sum to ~100% across built-in BLEPT topics
         val totalTargetWeight = report.topicCoverage.sumOf { it.targetTosPercent }
         assertTrue(totalTargetWeight in 99.5..100.5)
         assertEquals(report.totalQuestions, report.topicCoverage.sumOf { it.itemCount })
+    }
+
+    @Test
+    fun builtInBankMeetsBleptBptRes11WritingStandards() {
+        val report = BankAuditAnalyzer.analyze(
+            builtInQuestions = SaliganContentCatalog.builtInQuestions,
+            importedQuestions = emptyList(),
+            bleptDomains = SaliganContentCatalog.builtInAllBleptDomains,
+            allDomainsWithCustom = SaliganContentCatalog.builtInAllBleptDomains
+        )
+
+        assertEquals(362, report.totalQuestions)
+        assertTrue(report.meetsApplyTarget)
+
+        // Even key distribution across A, B, C, D (~90-91 each)
+        (0..3).forEach { letterIdx ->
+            val count = report.keyDistribution[letterIdx] ?: 0
+            assertTrue("Letter $letterIdx count=$count out of expected range", count in 88..93)
+        }
+
+        // Longest choice is key in ~25% of items (Rule 5)
+        assertTrue(
+            "Longest-choice-as-key=${report.longestChoiceIsKeyCount}/${report.totalQuestions}",
+            report.longestChoiceIsKeyPercent in 20.0..30.0
+        )
+
+        // Zero writing-rule defects across all 362 built-in questions
+        val defectCategories = setOf(
+            QualityWarningCategory.MISSING_COMPETENCY_CODE,
+            QualityWarningCategory.MISSING_COGNITIVE_LEVEL,
+            QualityWarningCategory.BANNED_CHOICE_PHRASE,
+            QualityWarningCategory.LONG_CORRECT_CHOICE,
+            QualityWarningCategory.CHOICE_LENGTH_VARIANCE,
+            QualityWarningCategory.STEM_WORD_ECHO,
+            QualityWarningCategory.ARTICLE_CLUE,
+            QualityWarningCategory.ABSOLUTE_DISTRACTOR,
+            QualityWarningCategory.DOUBLE_NEGATIVE,
+            QualityWarningCategory.LOWERCASE_NEGATIVE_CUE,
+            QualityWarningCategory.ANSWER_KEY_SKEW,
+            QualityWarningCategory.LONGEST_KEY_BIAS,
+            QualityWarningCategory.DUPLICATE_STEM
+        )
+        val presentDefects = report.warningGroups
+            .map { it.category }
+            .filter { it in defectCategories }
+        assertEquals("Expected zero BLEPT writing-rule defects", emptyList<QualityWarningCategory>(), presentDefects)
     }
 
     @Test

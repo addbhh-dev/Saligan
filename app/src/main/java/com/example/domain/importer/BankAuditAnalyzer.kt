@@ -94,6 +94,9 @@ data class BankAuditReport(
     val applyOrHigherCount: Int = 0,
     val applyOrHigherPercent: Double = 0.0,
     val meetsApplyTarget: Boolean = false,
+    val keyDistribution: Map<Int, Int> = emptyMap(),
+    val longestChoiceIsKeyCount: Int = 0,
+    val longestChoiceIsKeyPercent: Double = 0.0,
     val componentCoverage: List<ComponentTosCoverageRow> = emptyList(),
     val topicCoverage: List<TosTopicCoverageRow> = emptyList()
 )
@@ -250,6 +253,22 @@ object BankAuditAnalyzer {
             allDomains = allDomainsWithCustom
         )
 
+        val keyDistribution = (0..3).associateWith { idx ->
+            itemsWithWarnings.count { it.correctIndex == idx }
+        }
+        val longestChoiceIsKeyCount = itemsWithWarnings.count { item ->
+            if (item.choices.size < 2 || item.correctIndex !in item.choices.indices) {
+                false
+            } else {
+                val keyLen = item.choices[item.correctIndex].trim().length
+                val maxOther = item.choices
+                    .filterIndexed { idx, _ -> idx != item.correctIndex }
+                    .maxOf { it.trim().length }
+                keyLen > maxOther
+            }
+        }
+        val longestChoiceIsKeyPercent = if (total == 0) 0.0 else (longestChoiceIsKeyCount * 100.0) / total
+
         val flaggedItems = itemsWithWarnings
             .filter { it.warnings.isNotEmpty() }
             .sortedByDescending { it.warnings.size }
@@ -270,6 +289,9 @@ object BankAuditAnalyzer {
             applyOrHigherCount = applyOrHigherCount,
             applyOrHigherPercent = applyOrHigherPercent,
             meetsApplyTarget = meetsApplyTarget,
+            keyDistribution = keyDistribution,
+            longestChoiceIsKeyCount = longestChoiceIsKeyCount,
+            longestChoiceIsKeyPercent = longestChoiceIsKeyPercent,
             componentCoverage = componentCoverage,
             topicCoverage = topicCoverage
         )

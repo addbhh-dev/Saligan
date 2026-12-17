@@ -5,6 +5,7 @@ import com.example.data.local.FlashcardStatsStore
 import com.example.data.local.OfflinePageStorage
 import com.example.data.local.SaliganDatabase
 import com.example.data.local.SourceFolderStore
+import com.example.data.local.StreakPetStore
 import com.example.data.local.VideoLibraryStore
 import com.example.data.repository.SaliganRepository
 import com.example.domain.importer.SourceStudyGenerator
@@ -30,6 +31,10 @@ class SaliganAppContainer(context: Context) {
         FlashcardStatsStore.getInstance(appContext)
     }
 
+    val streakPetStore: StreakPetStore by lazy {
+        StreakPetStore.getInstance(appContext)
+    }
+
     val sourceTextExtractor: SourceTextExtractor by lazy {
         SourceTextExtractor(appContext)
     }
@@ -47,6 +52,11 @@ class SaliganAppContainer(context: Context) {
     }
 
     val repository: SaliganRepository by lazy {
-        SaliganRepository(database.saliganDao(), offlinePageStorage, sourceFolderStore)
+        SaliganRepository(
+            dao = database.saliganDao(),
+            offlineStorage = offlinePageStorage,
+            sourceFolderStore = sourceFolderStore,
+            streakPetStore = streakPetStore
+        )
     }
 }

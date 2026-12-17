@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.content.SaliganContentCatalog
 import com.example.data.local.FlashcardLifetimeStats
 import com.example.data.local.FlashcardStatsStore
+import com.example.data.local.StreakPetStore
 import com.example.data.repository.SaliganRepository
 import com.example.domain.flashcards.ConfidenceRating
 import com.example.domain.flashcards.FlashcardSrsState
@@ -133,7 +134,8 @@ data class FlashcardsUiState(
 
 class FlashcardsViewModel(
     private val repository: SaliganRepository,
-    private val statsStore: FlashcardStatsStore
+    private val statsStore: FlashcardStatsStore,
+    private val streakPetStore: StreakPetStore? = null
 ) : ViewModel() {
 
     private var allDeckCards: List<StudyFlashcard> = buildDeckCards()
@@ -309,6 +311,7 @@ class FlashcardsViewModel(
                 streak = state.bestSessionStreak,
                 masteredDelta = 0
             )
+            streakPetStore?.recordFlashcardReviewed(1)
 
             _uiState.update {
                 it.copy(
@@ -350,6 +353,7 @@ class FlashcardsViewModel(
             streak = maxOf(state.bestSessionStreak, newStreak),
             masteredDelta = if (card.id in state.masteredCardIds) 0 else 1
         )
+        streakPetStore?.recordFlashcardReviewed(1)
         if (isSprintDone) {
             statsStore.recordSprintCompleted(completionBonus)
         }

@@ -64,9 +64,21 @@ enum class QualityWarningCategory(val title: String, val description: String) {
         "Answer key skew (>40%)",
         "One answer letter accounts for over 40% of a batch of 8+ items."
     ),
+    LONGEST_KEY_BIAS(
+        "Longest-choice key bias (>35%)",
+        "Correct answer is the longest option too often (target ~25% per BLEPT rules)."
+    ),
+    DOUBLE_NEGATIVE(
+        "Double negative in stem",
+        "Stem combines multiple negations that obscure what is asked."
+    ),
+    LOWERCASE_NEGATIVE_CUE(
+        "Uncapitalized NOT/EXCEPT",
+        "Negative cues NOT or EXCEPT in stem should be capitalized for clarity."
+    ),
     COGNITIVE_BALANCE(
         "Low APPLY+ cognitive share (<50%)",
-        "Under 50% of a batch of 10+ items are APPLY, ANALYZE, or EVALUATE."
+        "Under 50% of a batch of 10+ items are APPLY, ANALYZE, EVALUATE, or CREATE."
     ),
     LESSON_CHECK(
         "Lesson quality check",
@@ -130,6 +142,13 @@ object ItemQualityChecker {
         "\\b(always|never|all|none|only|palagi|hindi\\s+kailanman)\\b",
         RegexOption.IGNORE_CASE
     )
+    private val doubleNegativeRegex = Regex(
+        "\\b(?:not|never|cannot|can't|no)\\b[^?.!]{0,40}\\b(?:not|never|without|except|neither|none)\\b",
+        RegexOption.IGNORE_CASE
+    )
+    private val lowercaseNegativeCueRegex = Regex(
+        "(?:which\\s+(?:of\\s+the\\s+following\\s+)?(?:is|are|does|do|was|were|would|will|can|should)\\s+not\\b|\\b(?:all|following)\\b[^?.!]{0,50}\\bexcept\\b|\\bexcept\\s*[?:])"
+    )
     private val vsWordRegex = Regex("(^|[^a-z])vs([^a-z]|$)")
     private val whitespaceRegex = Regex("\\s+")
     private val nonWordRegex = Regex("[^\\p{L}\\p{N}\\s]")
@@ -153,7 +172,10 @@ object ItemQualityChecker {
             reason.startsWith("Distinctive stem word") -> QualityWarningCategory.STEM_WORD_ECHO
             reason.startsWith("Stem ends with '") -> QualityWarningCategory.ARTICLE_CLUE
             reason.startsWith("Distractor uses absolute wording") -> QualityWarningCategory.ABSOLUTE_DISTRACTOR
+            reason.startsWith("Stem uses double negative") -> QualityWarningCategory.DOUBLE_NEGATIVE
+            reason.startsWith("Negative cue") -> QualityWarningCategory.LOWERCASE_NEGATIVE_CUE
             reason.startsWith("Answer letter ") -> QualityWarningCategory.ANSWER_KEY_SKEW
+            reason.startsWith("Correct option is the longest choice") -> QualityWarningCategory.LONGEST_KEY_BIAS
             reason.startsWith("Under 50% of ") -> QualityWarningCategory.COGNITIVE_BALANCE
             else -> QualityWarningCategory.LESSON_CHECK
         }
@@ -339,6 +361,22 @@ object ItemQualityChecker {
                 )
             }
 
+            if (doubleNegativeRegex.containsMatchIn(q.stem)) {
+                warnings += ImportSkippedItem(
+                    line = 0,
+                    label = q.id,
+                    reason = "Stem uses double negative phrasing that can obscure the question"
+                )
+            }
+
+            if (lowercaseNegativeCueRegex.containsMatchIn(q.stem)) {
+                warnings += ImportSkippedItem(
+                    line = 0,
+                    label = q.id,
+                    reason = "Negative cue (NOT/EXCEPT) in stem should be capitalized"
+                )
+            }
+
             val normalizedStem = normalizeText(q.stem)
             if (normalizedStem.isNotEmpty()) {
                 val firstId = seenStems[normalizedStem]
@@ -369,6 +407,26 @@ object ItemQualityChecker {
                         )
                     }
                 }
+
+            val longestIsKeyCount = questions.count { q ->
+                if (q.choices.size < 2 || q.correctIndex !in q.choices.indices) {
+                    false
+                } else {
+                    val keyLen = q.choices[q.correctIndex].trim().length
+                    val maxOther = q.choices
+                        .filterIndexed { idx, _ -> idx != q.correctIndex }
+                        .maxOf { it.trim().length }
+                    keyLen > maxOther
+                }
+            }
+            if (longestIsKeyCount > questions.size * 0.35) {
+                val pct = (longestIsKeyCount * 100) / questions.size
+                warnings += ImportSkippedItem(
+                    line = 0,
+                    label = "Longest-choice balance",
+                    reason = "Correct option is the longest choice in $pct% of items ($longestIsKeyCount/${questions.size}, target ~25%)"
+                )
+            }
         }
 
         if (questions.size >= 10) {

@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -72,6 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -85,7 +88,6 @@ import com.example.domain.ai.TopicDeepSynthesisBrief
 import com.example.domain.analysis.IntegratedTopicResources
 import com.example.domain.model.FlashcardItem
 import com.example.domain.model.KeyTerm
-import com.example.domain.model.NoteSection
 import com.example.domain.model.Question
 import com.example.domain.model.SyllabusTopic
 import com.example.ui.components.SaliganPillBadge
@@ -118,8 +120,6 @@ fun TopicDetailScreen(
     onDismissSynthesisError: () -> Unit = {},
     onOpenRelatedModule: (String) -> Unit = {}
 ) {
-    BackHandler(onBack = onBack)
-
     val topic = state.topic
     val domain = state.domain
     val progress = state.progress
@@ -130,6 +130,11 @@ fun TopicDetailScreen(
     var showTocDialog by remember { mutableStateOf(false) }
     var activeCheckpointLevel by remember { mutableStateOf<Int?>(null) }
     var highYieldExpanded by remember { mutableStateOf(false) }
+    var activeDiscussionIndex by rememberSaveable(topic?.id) { mutableStateOf<Int?>(null) }
+    var basicPopupTerm by remember(topic?.id) { mutableStateOf<KeyTerm?>(null) }
+    var hasRestoredScroll by remember(topic?.id) { mutableStateOf(false) }
+
+    BackHandler(enabled = activeDiscussionIndex == null, onBack = onBack)
 
     var noteText by remember(topic?.id) { mutableStateOf(progress?.personalNote ?: "") }
     LaunchedEffect(progress?.personalNote) {
@@ -143,23 +148,61 @@ fun TopicDetailScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    // Restore scroll position
-    LaunchedEffect(topic?.id, progress?.scrollIndex) {
-        if (progress != null && (progress.scrollIndex > 0 || progress.scrollOffset > 0)) {
-            runCatching {
-                listState.scrollToItem(progress.scrollIndex, progress.scrollOffset)
+    val rich = topic?.richContent
+    val orderedRich = remember(rich) {
+        rich?.let { orderedRichSections(it.sections) }.orEmpty()
+    }
+    val interactiveRichState = if (topic != null && rich != null) {
+        rememberRichLessonInteractiveState(
+            topicId = topic.id,
+            onJumpToStage = { stage ->
+                val offsetInSections = orderedRich.indexOfFirst { it.type == stage }
+                if (offsetInSections >= 0) {
+                    val sectionsStartIndex = 3 +
+                        (if (topic.isComingSoon) 1 else 0) +
+                        1 + // FourPartProgressCard
+                        (if (rich.verifyFlags.isNotEmpty()) 1 else 0) +
+                        (if (rich.learningOutcome.isNotBlank()) 1 else 0) +
+                        (if (rich.hook.isNotBlank()) 1 else 0) +
+                        (if (rich.objectives.isNotEmpty()) 1 else 0)
+                    scope.launch {
+                        listState.animateScrollToItem(sectionsStartIndex + offsetInSections)
+                    }
+                }
+            }
+        )
+    } else {
+        null
+    }
+
+    // Restore scroll position once when opening this subject
+    LaunchedEffect(topic?.id, progress) {
+        if (!hasRestoredScroll && progress != null) {
+            hasRestoredScroll = true
+            if (progress.scrollIndex > 0 || progress.scrollOffset > 0) {
+                runCatching {
+                    listState.scrollToItem(progress.scrollIndex, progress.scrollOffset)
+                }
             }
         }
     }
 
-    // Save scroll position on change
+    // Save scroll position on change while browsing the topic list
     LaunchedEffect(listState, topic?.id) {
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .collect { (idx, offset) ->
-                if (topic != null && (idx > 0 || offset > 0)) {
+                if (topic != null && activeDiscussionIndex == null && (idx > 0 || offset > 0)) {
                     onSaveScrollPosition(idx, offset)
                 }
             }
+    }
+
+    val cycleTextScale: () -> Unit = {
+        textScale = when (textScale) {
+            1.0f -> 1.15f
+            1.15f -> 1.3f
+            else -> 1.0f
+        }
     }
 
     // Checkpoint Dialog if active
@@ -182,14 +225,88 @@ fun TopicDetailScreen(
     if (showTocDialog && topic != null) {
         TableOfContentsDialog(
             state = state,
+            orderedRichSections = orderedRich,
             onDismiss = { showTocDialog = false },
             onSelectSection = { index ->
                 showTocDialog = false
                 scope.launch {
                     listState.animateScrollToItem(index)
                 }
+            },
+            onOpenTopicDiscussion = { listIndex, sectionIndex ->
+                showTocDialog = false
+                scope.launch {
+                    listState.scrollToItem(listIndex)
+                    activeDiscussionIndex = sectionIndex
+                }
             }
         )
+    }
+
+    val activeDiscussionItem: TopicDiscussionItem? = run {
+        val openIndex = activeDiscussionIndex ?: return@run null
+        val currentTopic = topic ?: return@run null
+        if (rich != null && interactiveRichState != null) {
+            orderedRich.getOrNull(openIndex)?.let { section ->
+                TopicDiscussionItem.Rich(
+                    sectionIndex = openIndex,
+                    section = section,
+                    isCompleted = interactiveRichState.completedStages[section.type] == true
+                )
+            }
+        } else {
+            currentTopic.studyNotes.sections.getOrNull(openIndex)?.let { section ->
+                TopicDiscussionItem.Basic(
+                    sectionIndex = openIndex,
+                    section = section
+                )
+            }
+        }
+    }
+
+    val activePopupTerm = interactiveRichState?.activePopupTerm ?: basicPopupTerm
+    activePopupTerm?.let { popupTerm ->
+        KeyTermDefinitionDialog(
+            term = popupTerm,
+            onDismiss = {
+                interactiveRichState?.onDismissTerm?.invoke()
+                basicPopupTerm = null
+            }
+        )
+    }
+
+    if (topic != null && activeDiscussionItem != null) {
+        val totalTopics = if (rich != null) orderedRich.size else topic.studyNotes.sections.size
+        val richItem = activeDiscussionItem as? TopicDiscussionItem.Rich
+        TopicDiscussionScreen(
+            subjectTitle = topic.title,
+            totalTopics = totalTopics,
+            item = activeDiscussionItem,
+            keyTerms = topic.keyTerms,
+            textScale = textScale,
+            onCycleTextScale = cycleTextScale,
+            onBackToTopics = { activeDiscussionIndex = null },
+            onTermClick = { term ->
+                if (interactiveRichState != null) {
+                    interactiveRichState.onOpenTerm(term)
+                } else {
+                    basicPopupTerm = term
+                }
+            },
+            onToggleStageComplete = {
+                if (richItem != null && interactiveRichState != null) {
+                    interactiveRichState.onToggleStageComplete(richItem.section.type)
+                }
+            },
+            quickCheckRevealed = richItem != null &&
+                interactiveRichState?.revealedQuickChecks?.get(richItem.sectionIndex) == true,
+            onToggleQuickCheck = {
+                if (richItem != null && interactiveRichState != null) {
+                    interactiveRichState.onToggleQuickCheck(richItem.sectionIndex, richItem.section.type)
+                }
+            }
+        )
+        return
     }
 
     Scaffold(
@@ -215,13 +332,7 @@ fun TopicDetailScreen(
                 actions = {
                     // Text size toggle
                     IconButton(
-                        onClick = {
-                            textScale = when (textScale) {
-                                1.0f -> 1.15f
-                                1.15f -> 1.3f
-                                else -> 1.0f
-                            }
-                        },
+                        onClick = cycleTextScale,
                         modifier = Modifier.testTag("topic_text_size_button")
                     ) {
                         Text(
@@ -280,37 +391,6 @@ fun TopicDetailScreen(
         }
 
         val palette = domain?.let { domainAccentPalette(it.id) }
-        val rich = topic.richContent
-        val interactiveRichState = if (rich != null) {
-            rememberRichLessonInteractiveState(
-                topicId = topic.id,
-                onJumpToStage = { stage ->
-                    val ordered = orderedRichSections(rich.sections)
-                    val offsetInSections = ordered.indexOfFirst { it.type == stage }
-                    if (offsetInSections >= 0) {
-                        val sectionsStartIndex = 3 +
-                            (if (topic.isComingSoon) 1 else 0) +
-                            1 + // FourPartProgressCard
-                            (if (rich.verifyFlags.isNotEmpty()) 1 else 0) +
-                            (if (rich.learningOutcome.isNotBlank()) 1 else 0) +
-                            (if (rich.hook.isNotBlank()) 1 else 0) +
-                            (if (rich.objectives.isNotEmpty()) 1 else 0)
-                        scope.launch {
-                            listState.animateScrollToItem(sectionsStartIndex + offsetInSections)
-                        }
-                    }
-                }
-            )
-        } else {
-            null
-        }
-
-        interactiveRichState?.activePopupTerm?.let { popupTerm ->
-            KeyTermDefinitionDialog(
-                term = popupTerm,
-                onDismiss = interactiveRichState.onDismissTerm
-            )
-        }
 
         Box(
             modifier = Modifier
@@ -322,7 +402,8 @@ fun TopicDetailScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 760.dp),
+                    .widthIn(max = 760.dp)
+                    .testTag("topic_detail_list"),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
@@ -494,7 +575,10 @@ fun TopicDetailScreen(
                     richLessonReadingItems(
                         topic = topic,
                         rich = rich,
-                        interactive = interactiveRichState
+                        interactive = interactiveRichState,
+                        onOpenTopicDiscussion = { sectionIndex ->
+                            activeDiscussionIndex = sectionIndex
+                        }
                     )
                 } else {
                     item {
@@ -522,8 +606,17 @@ fun TopicDetailScreen(
                         }
                     }
 
-                    items(topic.studyNotes.sections, key = { it.heading }) { section ->
-                        StudyNoteSectionCard(section = section)
+                    itemsIndexed(
+                        items = topic.studyNotes.sections,
+                        key = { index, section -> "basic_sec_${topic.id}_${index}_${section.heading}" }
+                    ) { index, section ->
+                        TopicDiscussionButton(
+                            item = TopicDiscussionItem.Basic(
+                                sectionIndex = index,
+                                section = section
+                            ),
+                            onClick = { activeDiscussionIndex = index }
+                        )
                     }
                 }
 
@@ -752,82 +845,6 @@ fun TopicDetailScreen(
 }
 
 @Composable
-private fun StudyNoteSectionCard(section: NoteSection) {
-    var expanded by remember { mutableStateOf(true) }
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable { expanded = !expanded }
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = section.heading,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "Collapse section" else "Expand section",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    section.bulletPoints.forEach { bullet ->
-                        val colonIndex = bullet.indexOf(':')
-                        if (colonIndex in 2..36) {
-                            val lead = bullet.substring(0, colonIndex + 1)
-                            val rest = bullet.substring(colonIndex + 1)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "▪",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = androidx.compose.ui.text.buildAnnotatedString {
-                                        pushStyle(
-                                            androidx.compose.ui.text.SpanStyle(
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        )
-                                        append(lead)
-                                        pop()
-                                        append(rest)
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = "▪  $bullet",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun CheckpointProgressBar(
     progress: com.example.data.local.TopicProgressEntity?,
     onTapCheckpoint: (Int) -> Unit
@@ -1037,20 +1054,31 @@ private fun CheckpointQuizDialog(
 @Composable
 private fun TableOfContentsDialog(
     state: TopicDetailUiState,
+    orderedRichSections: List<com.example.domain.model.RichLessonSection>,
     onDismiss: () -> Unit,
-    onSelectSection: (Int) -> Unit
+    onSelectSection: (Int) -> Unit,
+    onOpenTopicDiscussion: (listIndex: Int, sectionIndex: Int) -> Unit
 ) {
     val topic = state.topic ?: return
     val rich = topic.richContent
     var cursor = 3 + if (topic.isComingSoon) 1 else 0
     val readingIndex = cursor
+    val topicButtonsStartIndex = if (rich != null) {
+        readingIndex + 1 +
+            (if (rich.verifyFlags.isNotEmpty()) 1 else 0) +
+            (if (rich.learningOutcome.isNotBlank()) 1 else 0) +
+            (if (rich.hook.isNotBlank()) 1 else 0) +
+            (if (rich.objectives.isNotEmpty()) 1 else 0)
+    } else {
+        readingIndex + 1
+    }
     if (rich != null) {
         cursor += 1 +
             (if (rich.verifyFlags.isNotEmpty()) 1 else 0) +
             (if (rich.learningOutcome.isNotBlank()) 1 else 0) +
             (if (rich.hook.isNotBlank()) 1 else 0) +
             (if (rich.objectives.isNotEmpty()) 1 else 0) +
-            rich.sections.size +
+            orderedRichSections.size +
             (if (rich.mnemonic.isNotBlank()) 1 else 0) +
             (if (rich.commonlyConfused.isNotEmpty()) 1 else 0) +
             (if (rich.myths.isNotEmpty()) 1 else 0) +
@@ -1078,15 +1106,37 @@ private fun TableOfContentsDialog(
     val radarIndex = cursor + 2
     val notesIndex = cursor + 2 + if (hasRadar) 1 else 0
 
+    val topicHeadings: List<String> = if (rich != null) {
+        orderedRichSections.map { it.heading }
+    } else {
+        topic.studyNotes.sections.map { it.heading }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Table of Contents", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 TextButton(onClick = { onSelectSection(0) }) { Text("1. Checkpoint Progress Bar") }
                 TextButton(onClick = { onSelectSection(1) }) { Text("2. Topic Overview & Metadata") }
                 TextButton(onClick = { onSelectSection(readingIndex) }) {
-                    Text(if (rich != null) "3. 4-Stage Analytical Reading" else "3. Study Notes Sections")
+                    Text(if (rich != null) "3. 4-Stage Analytical Reading" else "3. Study Notes Topics")
+                }
+                topicHeadings.forEachIndexed { idx, heading ->
+                    TextButton(
+                        onClick = { onOpenTopicDiscussion(topicButtonsStartIndex + idx, idx) },
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .testTag("toc_topic_discussion_${idx + 1}")
+                    ) {
+                        Text(
+                            text = "Topic ${idx + 1}: $heading",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
                 if (topic.keyTerms.isNotEmpty()) {
                     TextButton(onClick = { onSelectSection(keyTermsIndex) }) { Text("4. Key Terms Flashcards") }

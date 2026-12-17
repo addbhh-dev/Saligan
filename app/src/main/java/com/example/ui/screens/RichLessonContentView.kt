@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -101,11 +100,13 @@ import com.example.ui.components.warningAmberOnContainerColor
 data class RichLessonInteractiveState(
     val checkedObjectives: MutableMap<Int, Boolean>,
     val completedStages: MutableMap<RichSectionType, Boolean>,
+    val revealedQuickChecks: MutableMap<Int, Boolean>,
     val activePopupTerm: KeyTerm?,
     val onOpenTerm: (KeyTerm) -> Unit,
     val onDismissTerm: () -> Unit,
     val onToggleObjective: (Int) -> Unit,
     val onToggleStageComplete: (RichSectionType) -> Unit,
+    val onToggleQuickCheck: (Int, RichSectionType) -> Unit,
     val onJumpToStage: (RichSectionType) -> Unit
 )
 
@@ -116,11 +117,13 @@ fun rememberRichLessonInteractiveState(
 ): RichLessonInteractiveState {
     val checkedObjectives = remember(topicId) { mutableStateMapOf<Int, Boolean>() }
     val completedStages = remember(topicId) { mutableStateMapOf<RichSectionType, Boolean>() }
+    val revealedQuickChecks = remember(topicId) { mutableStateMapOf<Int, Boolean>() }
     var activePopupTerm by remember(topicId) { mutableStateOf<KeyTerm?>(null) }
 
     return RichLessonInteractiveState(
         checkedObjectives = checkedObjectives,
         completedStages = completedStages,
+        revealedQuickChecks = revealedQuickChecks,
         activePopupTerm = activePopupTerm,
         onOpenTerm = { activePopupTerm = it },
         onDismissTerm = { activePopupTerm = null },
@@ -129,6 +132,13 @@ fun rememberRichLessonInteractiveState(
         },
         onToggleStageComplete = { type ->
             completedStages[type] = !(completedStages[type] ?: false)
+        },
+        onToggleQuickCheck = { sectionIndex, type ->
+            val nextRevealed = !(revealedQuickChecks[sectionIndex] ?: false)
+            revealedQuickChecks[sectionIndex] = nextRevealed
+            if (nextRevealed && completedStages[type] != true) {
+                completedStages[type] = true
+            }
         },
         onJumpToStage = onJumpToStage
     )
@@ -186,7 +196,8 @@ fun orderedRichSections(sections: List<RichLessonSection>): List<RichLessonSecti
 fun LazyListScope.richLessonReadingItems(
     topic: SyllabusTopic,
     rich: RichLessonContent,
-    interactive: RichLessonInteractiveState
+    interactive: RichLessonInteractiveState,
+    onOpenTopicDiscussion: (Int) -> Unit
 ) {
     val orderedSections = orderedRichSections(rich.sections)
     val presentTypes = orderedSections.map { it.type }.toSet()
@@ -236,20 +247,19 @@ fun LazyListScope.richLessonReadingItems(
         }
     }
 
-    // Define -> Explain -> Discuss -> Synthesize sections
+    // Topic discussion buttons (one button per section, opening its full-screen discussion)
     itemsIndexed(
         items = orderedSections,
         key = { index, sec -> "rich_sec_${topic.id}_${sec.type.name}_$index" }
     ) { index, section ->
         val isStageDone = interactive.completedStages[section.type] == true
-        RichSectionCard(
-            topicId = topic.id,
-            sectionIndex = index,
-            section = section,
-            keyTerms = topic.keyTerms,
-            isCompleted = isStageDone,
-            onToggleComplete = { interactive.onToggleStageComplete(section.type) },
-            onTermClick = interactive.onOpenTerm
+        TopicDiscussionButton(
+            item = TopicDiscussionItem.Rich(
+                sectionIndex = index,
+                section = section,
+                isCompleted = isStageDone
+            ),
+            onClick = { onOpenTopicDiscussion(index) }
         )
     }
 
@@ -555,189 +565,6 @@ private fun RichObjectivesChecklistCard(
                         },
                         modifier = Modifier.weight(1f)
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RichSectionCard(
-    topicId: String,
-    sectionIndex: Int,
-    section: RichLessonSection,
-    keyTerms: List<KeyTerm>,
-    isCompleted: Boolean,
-    onToggleComplete: () -> Unit,
-    onTermClick: (KeyTerm) -> Unit
-) {
-    val accent = MaterialTheme.colorScheme.primary
-    val green = correctGreenColor()
-    var revealQuickCheck by remember(topicId, sectionIndex) { mutableStateOf(false) }
-
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(
-            1.dp,
-            if (isCompleted) green.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("rich_section_card_${section.type.name.lowercase()}_$sectionIndex")
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(18.dp)
-                .widthIn(max = 680.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SaliganPillBadge(
-                    text = section.type.name,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant
-                )
-                TextButton(
-                    onClick = onToggleComplete,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("rich_section_done_${section.type.name.lowercase()}")
-                ) {
-                    Icon(
-                        imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = if (isCompleted) green else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isCompleted) "Read" else "Mark read",
-                        color = if (isCompleted) green else MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Text(
-                text = section.heading,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            section.paragraphs.forEach { paragraph ->
-                TappableTermsParagraph(
-                    text = paragraph,
-                    keyTerms = keyTerms,
-                    onTermClick = onTermClick,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        lineHeight = (MaterialTheme.typography.bodyLarge.fontSize.value * 1.55f).sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.94f)
-                )
-            }
-
-            if (section.example.isNotBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "CLASSROOM / WORKED EXAMPLE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accent,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        TappableTermsParagraph(
-                            text = section.example,
-                            keyTerms = keyTerms,
-                            onTermClick = onTermClick,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                lineHeight = (MaterialTheme.typography.bodyMedium.fontSize.value * 1.55f).sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            if (section.quickCheck != null) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Quiz,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Quick Check",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Text(
-                            text = section.quickCheck.question,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                revealQuickCheck = !revealQuickCheck
-                                if (revealQuickCheck && !isCompleted) {
-                                    onToggleComplete()
-                                }
-                            },
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("rich_quick_check_btn_$sectionIndex")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Visibility,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (revealQuickCheck) "Hide answer" else "Tap to reveal answer")
-                        }
-                        AnimatedVisibility(visible = revealQuickCheck) {
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = correctGreenContainerColor(),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = section.quickCheck.answer,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = correctGreenOnContainerColor(),
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }

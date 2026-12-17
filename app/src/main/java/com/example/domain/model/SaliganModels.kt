@@ -28,10 +28,11 @@ enum class CognitiveLevel(val label: String) {
     UNDERSTAND("Understand"),
     APPLY("Apply"),
     ANALYZE("Analyze"),
-    EVALUATE("Evaluate");
+    EVALUATE("Evaluate"),
+    CREATE("Create");
 
     val isApplyOrHigher: Boolean
-        get() = this == APPLY || this == ANALYZE || this == EVALUATE
+        get() = this == APPLY || this == ANALYZE || this == EVALUATE || this == CREATE
 
     companion object {
         fun fromRaw(raw: String?): CognitiveLevel {
@@ -284,7 +285,9 @@ data class Question(
     val referenceHint: String,
     val competencyCode: String = "",
     val cognitiveLevel: CognitiveLevel = CognitiveLevel.UNTAGGED,
-    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED
+    val reviewStatus: ReviewStatus = ReviewStatus.APPROVED,
+    val itemType: String = "",
+    val verificationFlag: String = "OK"
 )
 
 data class CuratedSource(

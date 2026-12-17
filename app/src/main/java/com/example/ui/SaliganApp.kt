@@ -192,7 +192,8 @@ fun SaliganApp(
         videoLibraryStore = container.videoLibraryStore,
         videoPlaybackManager = container.videoPlaybackManager,
         sourceFolderStore = container.sourceFolderStore,
-        flashcardStatsStore = container.flashcardStatsStore
+        flashcardStatsStore = container.flashcardStatsStore,
+        streakPetStore = container.streakPetStore
     )
     val homeViewModel: HomeViewModel = viewModel(factory = factory)
     val syllabusViewModel: SyllabusViewModel = viewModel(factory = factory)
@@ -413,6 +414,7 @@ fun SaliganApp(
                                 navController.navigate(SaliganRoutes.SESSION)
                             },
                             onStartPractice = { navigateTopLevel(SaliganRoutes.PRACTICE) },
+                            onOpenLearn = { navigateTopLevel(SaliganRoutes.SYLLABUS) },
                             onOpenFlashcards = { navController.navigate(SaliganRoutes.FLASHCARDS) },
                             onOpenAttemptResult = { attemptId ->
                                 navController.navigate(SaliganRoutes.result(attemptId))
@@ -421,7 +423,11 @@ fun SaliganApp(
                                 navController.navigate(SaliganRoutes.webView(linkId, offlineMode))
                             },
                             onEnsureGurongPinoyLink = homeViewModel::ensureGurongPinoyLink,
-                            onSaveGurongPinoyLink = homeViewModel::saveGurongPinoyLink
+                            onSaveGurongPinoyLink = homeViewModel::saveGurongPinoyLink,
+                            onClaimStreakMilestone = homeViewModel::claimStreakMilestone,
+                            onFeedStreakPet = homeViewModel::feedStreakPet,
+                            onPetStreakCompanion = homeViewModel::petStreakCompanion,
+                            onBuyOrEquipPetAccessory = homeViewModel::buyOrEquipPetAccessory
                         )
                     }
 

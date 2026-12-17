@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         InactivityReminderScheduler.cancelShownNotification(applicationContext)
         lifecycleScope.launch {
+            appContainer.streakPetStore.refreshForToday()
             appContainer.repository.recordAppOpened()
             val settings = appContainer.repository.getSettingsOnce()
             if (settings.reminderEnabled) {

@@ -9,6 +9,8 @@ import com.example.data.local.FlashcardStatsStore
 import com.example.data.local.LinkOpenTarget
 import com.example.data.local.LinkedAppEntity
 import com.example.data.local.SourceFolderStore
+import com.example.data.local.StreakPetState
+import com.example.data.local.StreakPetStore
 import com.example.data.local.VideoLibraryStore
 import com.example.data.repository.ExamAttemptSummary
 import com.example.data.repository.SaliganRepository
@@ -52,7 +54,8 @@ data class HomeUiState(
     val coverageStats: CoverageStatsUiState = CoverageStatsUiState(),
     val gurongPinoyLink: LinkedAppEntity? = null,
     val gurongPinoyHasOfflineCopy: Boolean = false,
-    val flashcardStats: FlashcardLifetimeStats = FlashcardLifetimeStats()
+    val flashcardStats: FlashcardLifetimeStats = FlashcardLifetimeStats(),
+    val streakPetState: StreakPetState = StreakPetState()
 )
 
 data class DomainReadiness(
@@ -79,10 +82,12 @@ data class CoverageStatsUiState(
 
 class HomeViewModel(
     private val repository: SaliganRepository,
-    private val flashcardStatsStore: FlashcardStatsStore = FlashcardStatsStore()
+    private val flashcardStatsStore: FlashcardStatsStore = FlashcardStatsStore(),
+    private val streakPetStore: StreakPetStore = StreakPetStore()
 ) : ViewModel() {
 
     init {
+        streakPetStore.refreshForToday()
         viewModelScope.launch {
             repository.ensureGurongPinoyLinkedApp()
         }
@@ -254,14 +259,34 @@ class HomeViewModel(
                 gurongPinoyHasOfflineCopy = gurongPinoyHasOfflineCopy
             )
         },
-        flashcardStatsStore.stats
-    ) { homeState, flashcardStats ->
-        homeState.copy(flashcardStats = flashcardStats)
+        flashcardStatsStore.stats,
+        streakPetStore.state
+    ) { homeState, flashcardStats, streakPetState ->
+        homeState.copy(
+            flashcardStats = flashcardStats,
+            streakPetState = streakPetState
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HomeUiState(flashcardStats = flashcardStatsStore.stats.value)
+        initialValue = HomeUiState(
+            flashcardStats = flashcardStatsStore.stats.value,
+            streakPetState = streakPetStore.state.value
+        )
     )
+
+    fun refreshStreakForToday() {
+        streakPetStore.refreshForToday()
+    }
+
+    fun claimStreakMilestone(day: Int): String? = streakPetStore.claimMilestoneReward(day)
+
+    fun feedStreakPet(): Result<String> = streakPetStore.feedPet()
+
+    fun petStreakCompanion(): String = streakPetStore.petCompanion()
+
+    fun buyOrEquipPetAccessory(accessoryId: String): Result<String> =
+        streakPetStore.buyOrEquipAccessory(accessoryId)
 
     suspend fun ensureGurongPinoyLink(): LinkedAppEntity = repository.ensureGurongPinoyLinkedApp()
 
@@ -291,14 +316,16 @@ class SaliganViewModelFactory(
     private val videoLibraryStore: VideoLibraryStore? = null,
     private val videoPlaybackManager: VideoPlaybackManager? = null,
     private val sourceFolderStore: SourceFolderStore? = null,
-    private val flashcardStatsStore: FlashcardStatsStore? = null
+    private val flashcardStatsStore: FlashcardStatsStore? = null,
+    private val streakPetStore: StreakPetStore? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(HomeViewModel::class.java) -> HomeViewModel(
                 repository = repository,
-                flashcardStatsStore = flashcardStatsStore ?: FlashcardStatsStore()
+                flashcardStatsStore = flashcardStatsStore ?: FlashcardStatsStore(),
+                streakPetStore = streakPetStore ?: repository.streakPetStore ?: StreakPetStore()
             ) as T
             modelClass.isAssignableFrom(SyllabusViewModel::class.java) -> SyllabusViewModel(repository) as T
             modelClass.isAssignableFrom(TopicDetailViewModel::class.java) -> TopicDetailViewModel(repository) as T
@@ -316,7 +343,8 @@ class SaliganViewModelFactory(
             modelClass.isAssignableFrom(MistakeLogViewModel::class.java) -> MistakeLogViewModel(repository) as T
             modelClass.isAssignableFrom(FlashcardsViewModel::class.java) -> FlashcardsViewModel(
                 repository = repository,
-                statsStore = flashcardStatsStore ?: FlashcardStatsStore()
+                statsStore = flashcardStatsStore ?: FlashcardStatsStore(),
+                streakPetStore = streakPetStore ?: repository.streakPetStore
             ) as T
             modelClass.isAssignableFrom(VideosViewModel::class.java) -> {
                 val store = requireNotNull(videoLibraryStore) { "VideoLibraryStore is required for VideosViewModel" }

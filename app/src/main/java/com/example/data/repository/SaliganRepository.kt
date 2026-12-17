@@ -17,6 +17,7 @@ import com.example.data.local.SaliganDao
 import com.example.data.local.SavedPdfEntity
 import com.example.data.local.SourceBookmarkEntity
 import com.example.data.local.SourceFolderStore
+import com.example.data.local.StreakPetStore
 import com.example.data.local.TopicProgressEntity
 import com.example.ui.theme.TextSizePreference
 import com.example.ui.theme.ThemePreference
@@ -137,7 +138,8 @@ data class ContentImportSummary(
 class SaliganRepository(
     private val dao: SaliganDao,
     val offlineStorage: OfflinePageStorage? = null,
-    val sourceFolderStore: SourceFolderStore? = null
+    val sourceFolderStore: SourceFolderStore? = null,
+    val streakPetStore: StreakPetStore? = null
 ) {
 
     val domains: List<SyllabusDomain>
@@ -1466,12 +1468,16 @@ class SaliganRepository(
                 lastReviewedAt = if (nextReviewed) System.currentTimeMillis() else current.lastReviewedAt
             )
         )
+        if (nextReviewed) {
+            streakPetStore?.recordLessonStudied()
+        }
     }
 
     suspend fun markTopicVisited(topicId: String) {
         val current = dao.getTopicProgressOnce(topicId) ?: TopicProgressEntity(topicId = topicId)
         dao.upsertTopicProgress(current.copy(lastReviewedAt = System.currentTimeMillis()))
         SaliganContentCatalog.findTopic(topicId)?.let { recordLastLesson(it) }
+        streakPetStore?.recordLessonStudied()
     }
 
     suspend fun toggleTopicBookmark(topicId: String) {
@@ -1556,7 +1562,9 @@ class SaliganRepository(
             examAttemptId = examAttemptId,
             answeredAt = answeredAt
         )
-        return dao.insertQuestionAttemptLog(entity)
+        val insertedId = dao.insertQuestionAttemptLog(entity)
+        streakPetStore?.recordQuestionAnswered(1)
+        return insertedId
     }
 
     suspend fun saveMistakeReflection(
@@ -1677,6 +1685,13 @@ class SaliganRepository(
                 correctIndex = q.correctIndex,
                 topicId = q.topicId
             )
+        }
+
+        val newlyAnsweredCount = questions.count { q ->
+            q.id !in alreadyLoggedQuestionLogIds && selectedAnswers[q.id] != null
+        }
+        if (newlyAnsweredCount > 0) {
+            streakPetStore?.recordQuestionAnswered(newlyAnsweredCount)
         }
 
         val correctCount = answerDetails.count { it.isCorrect }
